@@ -1,0 +1,16 @@
+# No training: when a title has a word the message never used, the model writes it again and may only copy from the message.
+job = "calendar"
+model = "calendar-04-varied-practice (200 steps), unchanged"
+machine = "ordinary Windows laptop"
+
+[result]                 # 200 messages not used before, judged once; pass marks in killtest/copy_words.py
+before = 145
+after = 163
+fixed = 18
+broken = 0               # luck: p = 0.00001
+wrong_without_a_warning = 28 # of 173 unmarked. Unchanged, because this only touches titles already marked
+
+[lesson]
+measured = "Limiting what the model may write fixed errors that more training did not."
+still_open = "21 unmarked titles used the wrong words from the message; 7 unmarked entries guessed morning or afternoon wrongly."
+limits = "One model, made-up messages, one judged set. The copying rule was adjusted once on 250 studied messages."
