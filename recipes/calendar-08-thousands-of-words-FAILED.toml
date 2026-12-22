@@ -1,0 +1,20 @@
+# Practice titles made of random words, so that copying is the only way to succeed.
+job = "calendar"
+machine = "one Colab L4 machine for all models, under 1 compute unit"
+runs_per_kind = 3
+compared_on = "450 messages already studied; with the copying fix from recipe 07"
+
+[right_of_450]           # average, and each run
+version_1 = 393
+old_words_same_training = [377, 404, 385]
+version_1_plus_new_words = [385, 372, 364]
+new_words_from_the_start = [366, 321, 321]
+
+[verdict]
+result = "failed: this method, not the goal. No new-words model beat version 1, so the sealed exam2 was not opened"
+control_note = "One control run scored 404, but the three averaged 389. Not treated as a win"
+
+[lesson]
+measured = "Titles with extra words from the message rose from 20 in version 1 to 42, 95 and 85, such as 'thinking supper around' instead of 'supper'."
+likely_reason = "With random words, anything could be a title, so the model stopped learning which words are an activity."
+try_next = "Hundreds of real activities and many more ways of phrasing a message, instead of random words."
