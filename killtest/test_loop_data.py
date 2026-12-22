@@ -3,7 +3,7 @@ import hashlib, json, sys; sys.path.insert(0, "../app"); sys.argv = ["x"]
 import importlib.util, datetime as dt, task
 s = importlib.util.spec_from_file_location("app", "../app/try.py"); app = importlib.util.module_from_spec(s); s.loader.exec_module(app)
 low = lambda k, f: {x.lower() for x in task.SPLITS[k][f]}
-judges = ("check", "fresh", "confirm", "exam")
+judges = task.JUDGES
 for p in ("practice", "varied", "wild"):
     for j in judges:
         for f in ("acts", "names", "shapes"): assert not low(p, f) & low(j, f), (p, j, f, low(p, f) & low(j, f))

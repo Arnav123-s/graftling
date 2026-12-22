@@ -31,6 +31,7 @@ def examples():
     if a.data.endswith(".json"): return json.load(open(a.data, encoding="utf-8"))
     if a.data == "mixed": return task.make("varied", a.n // 2, a.seed) + task.make("wild", a.n - a.n // 2, a.seed)
     return task.make(a.data, a.n, a.seed)
+if a.data == "words": task.use_words(a.model)
 data = [encode(x) for x in examples()]
 total = a.epochs * -(-len(data) // a.batch); stop = min(total, a.max_steps or total)
 opt = torch.optim.AdamW([q for q in model.parameters() if q.requires_grad], lr=a.lr)

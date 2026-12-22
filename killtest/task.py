@@ -74,6 +74,46 @@ SPLITS["exam"] = {
                "ur down for {a}{w}, {t}, {d}", "leaving early {d} cos of {a}{w} at {t}", "{d} {t}. thats when {a}{w} is", "mind if we make {a}{w} {d} {t} instead", "just a reminder that {a}{w} takes place {d} at {t}",
                "i said yes to {a}{w} {d} {t}, hope thats fine", "finally got {a}{w} arranged! {t} {d}"]}
 
+# Opened once, to compare version 1 with models that practised on thousands of words.
+SPLITS["exam2"] = {
+    "acts": {**hours(8, 11, "podiatrist, birdhouse workshop, plasma donation, fencing"), **hours(13, 17, "upholstery course, solicitor, trombone practice, kitchen fitting, cello, beekeeping"), **hours(18, 21, "fondue, stand up gig, moon viewing, bingo, cheese night")},
+    "names": "Anselm Birgit Cormac Delphine Evander Farrah Gideon Henrike Ismael Jocelyn Khalid Linnea Marguerite Niamh Osvaldo Perpetua".split(),
+    "shapes": ["shall i drive to {a}{w} {d}? it begins {t}", "{t} {d} is when we do {a}{w}", "sis wants {a}{w} {d}, she said {t}", "looks like rain but {a}{w} is going ahead {d} {t}", "gotta skip lunch {d}, {a}{w} is {t}",
+               "every seat went so its {a}{w} {d} {t} instead", "boss okayed {a}{w} for {t} {d}", "you me {a}{w} {d} {t} no excuses", "their email says {a}{w}, {d}, {t}", "hold {t} {d} open, theres {a}{w}",
+               "long story short {a}{w} landed on {d} {t}", "ps {a}{w} was shifted to {t} {d}", "{d} is packed: {a}{w} at {t} then home", "who told you {a}{w} was off? its on, {d} {t}"]}
+
+# --- "words": titles built from thousands of different words, so learning a list by heart is no use and copying is ---
+JUDGES = ("check", "fresh", "confirm", "exam", "exam2"); WORDS = []
+_ASIDE = ["parking is free there. ", "great news about the house! ", "the kids are asleep. ", "i found my keys. ", "traffic was awful. ", "thanks for the card! ", "my phone died earlier. ", "so tired lol. ", "the train was late again. ", "love the new kitchen! ", "nobody answered. ", "that film was brilliant! "]
+_FRAME = ["stick {a}{w} in the diary for {d} {t}", "i think {a}{w} is {d} {t}", "sadly {a}{w} cant be earlier than {t} {d}", "please book {a}{w} {d} {t}", "do we still have {a}{w} {d} {t}", "off to {a}{w} {d}, {t}", "are you coming to {a}{w} {d} at {t}", "change of plan, {a}{w} {d} {t}", "just heard {a}{w} is {t} {d}", "{d} looks good, {t}, {a}{w}, ok"]
+
+def use_words(model):
+    """Take ordinary-looking words from the model's own vocabulary, leaving out every word that any judging message uses."""
+    judged = {w for k in JUDGES for f in ("acts", "names", "shapes") for x in SPLITS[k][f] for w in re.findall(r"[a-z]+", x.lower())}
+    skip = judged | {w for ws in DAYS.values() for w in ws} | {"with", "noon", "midday", "midnight", "tonight"}
+    WORDS[:] = sorted(w[1:] for w in json.load(open(f"{model}/vocab.json", encoding="utf-8")) if re.fullmatch("\u0120[a-z]{3,12}", w) and w[1:] not in skip)
+
+def make_words(n, seed):
+    """Half the titles are random words with a clear time. The other half are real activities, which teach morning or afternoon."""
+    assert WORDS, "call use_words(model) first"
+    r, out, seen, wild = random.Random(f"words-{seed}"), [], set(), SPLITS["wild"]; judged = {x.lower() for k in JUDGES for x in SPLITS[k]["names"]}
+    def name():
+        while True:
+            x = "".join(r.choice("b c d f g h j k l m n p r s t v w z br ch dr fr gr kr sh st th tr".split()) + r.choice("a e i o u ai ee ia io ou".split()) for _ in range(r.choice([1, 2, 2, 3]))) + r.choice(["", "", "n", "l", "r", "s", "k", "th"])
+            if len(x) > 2 and x not in judged and x not in {w for ws in DAYS.values() for w in ws}: return x.capitalize()
+    while len(out) < n:
+        new = r.random() < .5; m = r.choice([0, 0, 0, 15, 30, 45]); d = r.choice(list(DAYS))
+        if new:
+            a = r.choice([" ", " ", " ", "-"]).join(r.sample(WORDS, r.choice([1, 1, 2, 2, 3]))); h = r.randint(7, 21)
+            t = r.choice([f"{h % 12 or 12}{f':{m:02d}' if m else ''}{r.choice(['', ' '])}{'am' if h < 12 else 'pm'}", f"{h:02d}:{m:02d}" if h > 12 or h < 10 else f"{h % 12 or 12}:{m:02d}{'am' if h < 12 else 'pm'}"])
+        else: a = r.choice(list(wild["acts"])); h = r.randint(*wild["acts"][a]); t = say_time(r, h, m)
+        who = r.choice([None, name(), r.choice(wild["names"])]); w = f"{r.choice([' with ', ' w/ ', ' w '])}{who}" if who else ""
+        shape = r.choice([r.choice(wild["shapes"]), r.choice(_FRAME), r.choice(_ASIDE) + r.choice(_CORE), r.choice(_ASIDE) + r.choice(_FRAME)])
+        msg = shape.format(a=a, w=w, d=r.choice(DAYS[d]), t=t); msg = msg.lower() if r.random() < .4 else msg
+        if msg in seen: continue
+        seen.add(msg); out.append({"message": msg, "answer": {"title": a + (f" with {who}" if who else ""), "day": d, "time": f"{h:02d}:{m:02d}"}})
+    return out
+
 def say_time(r, h, m):
     h12, half = (h % 12 or 12), ("am" if h < 12 else "pm")
     mm = f":{m:02d}" if m else ""
@@ -81,6 +121,8 @@ def say_time(r, h, m):
 
 def make(split, n, seed):
     if split == "select": return make("check", 100, 0) + make("fresh", 150, 0)      # already studied, so only good for choosing
+    if split == "choose": return make("check", 100, 0) + make("fresh", 150, 0) + make("confirm", 200, 1)      # all studied already
+    if split == "words": return make_words(n, seed)
     r, s, out, seen = random.Random(f"{split}-{seed}"), SPLITS[split], [], set()
     while len(out) < n:
         a = r.choice(list(s["acts"])); lo, hi = s["acts"][a]
