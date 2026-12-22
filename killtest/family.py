@@ -13,7 +13,7 @@ from math import comb
 from pathlib import Path
 import task
 p = argparse.ArgumentParser(); p.add_argument("--root", required=True); p.add_argument("--parent", required=True); p.add_argument("--lcpp", required=True); p.add_argument("--work", required=True)
-p.add_argument("--name", default="fam"); p.add_argument("--gens", type=int, default=3); p.add_argument("--steps", type=int, default=50); p.add_argument("--small", action="store_true", help="tiny rehearsal"); a = p.parse_args()
+p.add_argument("--name", default="fam"); p.add_argument("--gens", type=int, default=3); p.add_argument("--steps", type=int, default=50); p.add_argument("--own-machine", action="store_true", help="nothing else runs here, such as a rented computer, so never wait"); p.add_argument("--small", action="store_true", help="tiny rehearsal"); a = p.parse_args()
 W = Path(a.work) / a.name; W.mkdir(parents=True, exist_ok=True); LOG = W / "log.jsonl"; OUT = Path("outputs-family") / a.name; OUT.mkdir(parents=True, exist_ok=True)
 N = dict(select=250, confirm=200, wild=300, exam=300) if not a.small else dict(select=6, confirm=6, wild=6, exam=6); T0 = time.time()
 def say(kind, **k):
@@ -28,12 +28,14 @@ def my_turn(calm=40, room=2.0, longest=4 * 3600):
         if not quiet and not told: say("waiting for other work", busy=busy, free_gb=round(free, 1)); told = True
     if told: say("carrying on", waited_minutes=round((time.time() - t) / 60, 1))
 def run(*c):
-    if c[0] != "merge.py": my_turn()
+    if c[0] != "merge.py" and not a.own_machine: my_turn()
     r = subprocess.run([sys.executable, *map(str, c)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode: say("problem", command=str(c[0]), text=(r.stdout + r.stderr)[-600:]); sys.exit(1)
     return r.stdout
 def power():
-    b = psutil.sensors_battery(); return b is None or (b.power_plugged and b.percent >= 15)
+    try: b = psutil.sensors_battery()
+    except (AttributeError, OSError): b = None          # a computer without a battery
+    return b is None or (b.power_plugged and b.percent >= 15)
 def grow(name, start, data, lr, seed, steps):
     out = W / name; done = out / f"step-{steps}"
     if (done / "adapter_model.safetensors").is_file(): return done
