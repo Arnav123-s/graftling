@@ -1,0 +1,24 @@
+# Best so far.
+job = "messy message -> calendar entry"
+start = "HuggingFaceTB/SmolLM2-135M-Instruct"
+[grow]
+steps = 375
+batch = 8
+learning_rate = 0.001
+lora_rank = 8
+data = "practice"           # 1,000 made-up messages, 10 activities
+instruction = "long"
+answer_format = "json"
+[result]
+verdict = "works"
+right = 82                  # step 200 already scored 81
+of = 100
+untrained_right = 0
+runs = 1                    # one random start: not yet reproduced
+reproduced_by_others = 0
+[device]
+kind = "laptop, no NVIDIA card"
+cpu = "8-core, AVX2"
+memory_gb = 16
+train_minutes = 69          # other work was sharing the processor
+train_peak_gb = 2.86

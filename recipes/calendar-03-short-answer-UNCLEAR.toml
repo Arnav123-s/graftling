@@ -1,0 +1,19 @@
+job = "messy message -> calendar entry"
+start = "HuggingFaceTB/SmolLM2-135M-Instruct"
+[grow]
+steps = 200
+batch = 8
+learning_rate = 0.001
+lora_rank = 8
+data = "practice"
+instruction = "short"
+answer_format = "compact"   # title | day | time
+[result]
+verdict = "not clear yet"
+right = 71
+of = 100
+compare_with = "recipe 02: 65"
+luck = 0.26
+speed_gain = 3.50           # per step, against recipe 01
+runs = 1
+reproduced_by_others = 0

@@ -1,0 +1,7 @@
+__pycache__/
+*.log
+*.gguf
+*.safetensors
+/killtest/outputs-*.jsonl
+/killtest/runs.jsonl
+.graftling/

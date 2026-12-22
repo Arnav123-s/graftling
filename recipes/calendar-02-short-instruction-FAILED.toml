@@ -1,0 +1,24 @@
+# A dead end, kept so nobody has to walk into it again.
+job = "messy message -> calendar entry"
+start = "HuggingFaceTB/SmolLM2-135M-Instruct"
+[grow]
+steps = 200
+batch = 8
+learning_rate = 0.001
+lora_rank = 8
+data = "practice"
+instruction = "short"       # the only change from recipe 01
+answer_format = "json"
+[result]
+verdict = "failed: this method, not the goal"
+right = 65
+of = 100
+compare_with = "recipe 01 at 200 steps: 81"
+luck = 0.002                # chance of a gap this big by luck, compared message by message
+speed_gain = 2.56           # per step, together with answer-only scoring
+runs = 1
+reproduced_by_others = 0
+[lesson]
+what_broke = "titles: 'tennis with Holly' became 'teaching tennis with Holly'"
+guess = "too little variety in practice, so it memorised titles instead of copying them"
+opens = "try more varied practice messages"
