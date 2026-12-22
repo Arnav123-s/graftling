@@ -43,6 +43,28 @@ def check(message, text, today):
     elif clock not in times_in(message): doubts.append("time")
     return {"title": title, "date": date.isoformat() if date else "", "time": clock, "doubts": doubts, "guessed_half": times_in(message).get(clock, False)}
 
+def title_rules(message):
+    """A grammar for llama.cpp: copy the title from the message, in order. It may start at any word and stop after any word,
+    skips days and times, reads "w/" as "with", and never crosses punctuation."""
+    clock = re.compile(r"\d{1,2}([:.]\d{2})?(ish|[ap]\.?m\.?)?|[ap]\.?m\.?|ish|noon|midday|midnight"); words, cut = [], False
+    for t in re.findall(r"w/|\d{1,2}[:.]\d{2}\w*|[^\W_]+(?:[-'\u2019][^\W_]+)*|[^\w\s]", message):
+        low = t.casefold()
+        if low in ("w/", "w"): words.append(("with", cut)); cut = False
+        elif not re.match(r"\w", t): cut = True
+        elif low not in DAY_WORDS and not clock.fullmatch(low): words.append((t, cut)); cut = False
+    forms = lambda w: "(" + " | ".join(json.dumps(x, ensure_ascii=False) for x in dict.fromkeys([w, w.lower(), w[:1].upper() + w[1:]])) + ")"
+    rules = [f'w{i} ::= {forms(w)} ("\\""' + (f' | " " w{i + 1}' if i + 1 < len(words) and not words[i + 1][1] else "") + ")" for i, (w, _) in enumerate(words)]
+    starts = [f"w{i}" for i, (w, _) in enumerate(words) if w != "with"]
+    return "root ::= " + " | ".join(starts) + "\n" + "\n".join(rules) if starts else ""
+
+def answer(message, ask, today):
+    """Ask once. If the title has a word the message never used, write only the title again, copying from the message. It stays marked "please check"."""
+    first = {"prompt": prompt(message), "temperature": 0, "n_predict": 64, "stop": ["<|im_end|>"]}; r = check(message, ask("/completion", first)["content"], today)
+    if "title" in r["doubts"] and title_rules(message):
+        again = ask("/completion", {**first, "prompt": first["prompt"] + '{"title": "', "n_predict": 48, "grammar": title_rules(message)})["content"].split('"')[0].strip()
+        if again: r["title"] = again
+    return r
+
 def free_port():
     with socket.socket() as s: s.bind(("127.0.0.1", 0)); return s.getsockname()[1]
 
@@ -72,8 +94,7 @@ def main():
             if not self.ours() or self.path != "/ask" or self.headers.get("Content-Type") != "application/json" or n > 4000: return self.send(400, b"{}")
             try:
                 msg = str(json.loads(self.rfile.read(n))["message"]).strip()[:500]; t = time.time()
-                o = ask("/completion", {"prompt": prompt(msg), "temperature": 0, "n_predict": 64, "stop": ["<|im_end|>"]})["content"]
-                self.send(200, json.dumps({**check(msg, o, dt.date.today()), "seconds": round(time.time() - t, 1)}).encode())
+                self.send(200, json.dumps({**answer(msg, ask, dt.date.today()), "seconds": round(time.time() - t, 1)}).encode())
             except Exception: self.send(500, b"{}")
     try:
         for _ in range(240):

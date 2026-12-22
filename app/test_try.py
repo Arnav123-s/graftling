@@ -14,4 +14,14 @@ assert app.check("gym mon 6pm", "I am an AI", TUE)["doubts"] == ["title", "day",
 n = 0
 for split in ("practice", "varied", "check"):
     for x in app.task.make(split, 500, 7): a = x["answer"]; n += 1; assert go(x["message"], a["title"], a["day"], a["time"])["doubts"] == [], x
+# a made-up title word gets one rewrite, which stays marked; a clean answer is asked only once
+def fake(*replies):
+    calls = []; it = iter(replies)
+    def ask(path, body): calls.append(body); return {"content": next(it)}
+    return ask, calls
+ask, calls = fake('{"title": "chemurgy", "day": "friday", "time": "14:00"}', 'chemistry revision"'); r = app.answer("chemistry revision fri 2pm", ask, TUE)
+assert (r["title"], r["doubts"], r["time"], len(calls)) == ("chemistry revision", ["title"], "14:00", 2) and '"Chemistry"' in calls[1]["grammar"] and "chemurgy" not in calls[1]["grammar"], r
+g = app.title_rules("hi, dentist fri 5:15pm w/ Zoë (café)"); assert "5" not in g.replace("w5", "") and '"fri"' not in g and 'w1 ::= ("dentist" | "Dentist") ("\\"" | " " w2)' in g and 'w3 ::= ("Zoë" | "zoë") ("\\"")' in g, g
+assert app.title_rules("fri 5pm") == "" and app.title_rules("???") == ""
+ask, calls = fake('{"title": "gym", "day": "monday", "time": "18:00"}'); assert app.answer("gym mon 6pm", ask, TUE)["doubts"] == [] and len(calls) == 1
 print(f"{len(good) + 1} right answers pass, {len(bad) + 1} wrong ones flagged, 0 false alarms in {n} correct made-up entries")
