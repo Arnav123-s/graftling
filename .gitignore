@@ -5,3 +5,5 @@ __pycache__/
 /killtest/outputs-*.jsonl
 /killtest/runs.jsonl
 .graftling/
+outputs-family/
+hard-*.json

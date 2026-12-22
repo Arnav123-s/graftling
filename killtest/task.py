@@ -49,12 +49,38 @@ SPLITS["fresh"] = {
     "shapes": ["fancy {a}{w} {d}? say {t}?", "got us tickets, {a}{w} {d} {t}", "any chance of {a}{w} {d} {t}?", "right thats sorted, {a}{w}, {d}, {t}", "{t} {d} still ok for {a}{w}?",
                "meet you there {d} {t} ({a}{w})", "im in for {a}{w} {d}, shall we say {t}", "note to self {a}{w} {t} {d}", "quick one - {a}{w} got pushed to {d} {t}", "would {d} {t} suit you for {a}{w}?"]}
 
+# --- for the self-improving loop ---
+# "wild": sentences assembled from parts, so there are thousands of shapes instead of 24.
+_OPEN = ["", "", "", "hiya, ", "ok ", "morning! ", "btw ", "fyi ", "oh and ", "just so you know, ", "sorry for the late reply. ", "good news! ", "quick heads up: ", "before i forget, ", "hope youre well. "]
+_CORE = ["{a}{w} {d} {t}", "{a}{w} at {t} on {d}", "{d} at {t} is {a}{w}", "we have {a}{w} {d}, {t}", "im doing {a}{w} {d} {t}", "{a}{w} will be {d} from {t}", "lets do {a}{w} {d} at {t}", "ive put {a}{w} down for {d} {t}",
+         "they want me at {a}{w} {d} {t}", "{t} {d} for {a}{w}", "its {a}{w} on {d}, {t} start", "you wanted {a}{w}, so {d} at {t}", "remember {a}{w}? its {d} {t}", "ive booked us {a}{w} for {d} {t}", "could you do {d} {t} for {a}{w}"]
+_CLOSE = ["", "", "", "!", "?", ", cheers", ". dont be late", " if thats ok", ", cant wait", ". let me know", ", bring a coat", ". ill drive", " as usual", ", see you there", ". call me if not"]
+SPLITS["wild"] = {
+    "acts": {**SPLITS["varied"]["acts"], **hours(7, 11, "airport run, bird watching, boiler service, playgroup, rowing, coffee tasting"),
+        **hours(13, 17, "tax return, sewing circle, council meeting, beach walk, puppy training, recycling trip, maths homework, tea party, guitar repair, sofa delivery"),
+        **hours(17, 21, "ramen, quiz league, tapas, jazz night, badminton, book launch, five a side, leaving do, wine tasting, knitting group")},
+    "names": SPLITS["varied"]["names"] + "Agnes Bilal Cora Dylan Elif Frank Gita Hector Ines Jun Kira Luca Mabel Neil Odette Piotr Rania Silas Thandi Umar Vera Wyatt Yolanda Zach Annika Boris Celeste Duncan Eshan Freddie".split(),
+    "shapes": [o + c + e for o in _OPEN for c in _CORE for e in _CLOSE]}
+# "confirm": a winner must also beat its parent here. "exam": opened once, after the whole comparison is over.
+SPLITS["confirm"] = {
+    "acts": {**hours(8, 11, "sauna, crossfit, mot"), **hours(13, 17, "orthodontist, go karting, notary, garden centre"), **hours(18, 21, "ballet, dumplings, laser tag, improv")},
+    "names": "Astrid Benedikt Chidi Dorota Enzo Fiona Gareth Hye Ilse Jerome Kwame Lotte".split(),
+    "shapes": ["whats your {d} like? {a}{w} {t} maybe", "im afraid {a}{w} has to be {d} {t}", "{a}{w} got confirmed for {t} {d}", "wanna join {a}{w} {d} {t}", "due at {a}{w} {d}, {t} on the dot",
+               "swap to {d} {t} for {a}{w} please", "tickets came!! {a}{w} {t} {d}", "{d} then. {t}. {a}{w}. done", "pencil in {a}{w}, {d} {t}", "is {a}{w} still on {d} {t}"]}
+SPLITS["exam"] = {
+    "acts": {**hours(8, 11, "chiropractor, kayaking, car boot sale, ultrasound"), **hours(13, 17, "archery, calligraphy, key handover, thesis defence"), **hours(18, 21, "sushi, open mic, ice skating, speed dating, planetarium")},
+    "names": "Aoife Bogdan Clementine Darius Eleni Fergus Giulia Hamish Ingrid Joaquin Kamala Leopold Mireille Nkechi Oleg Phoebe".split(),
+    "shapes": ["whos up for {a}{w} {d} around {t}", "{a}{w} has moved again, now {t} {d}", "the only slot left for {a}{w} was {d} {t}", "could u cover for me {d}? ive {a}{w} at {t}", "heyyy {a}{w} {d} yeah? {t} works",
+               "ur down for {a}{w}, {t}, {d}", "leaving early {d} cos of {a}{w} at {t}", "{d} {t}. thats when {a}{w} is", "mind if we make {a}{w} {d} {t} instead", "just a reminder that {a}{w} takes place {d} at {t}",
+               "i said yes to {a}{w} {d} {t}, hope thats fine", "finally got {a}{w} arranged! {t} {d}"]}
+
 def say_time(r, h, m):
     h12, half = (h % 12 or 12), ("am" if h < 12 else "pm")
     mm = f":{m:02d}" if m else ""
     return r.choice([f"{h12}{mm}{half}", f"{h12}{mm} {half}", f"{h12}{mm}", f"{h:02d}:{m:02d}"] + ([f"{h12}ish"] if not m else []))
 
 def make(split, n, seed):
+    if split == "select": return make("check", 100, 0) + make("fresh", 150, 0)      # already studied, so only good for choosing
     r, s, out, seen = random.Random(f"{split}-{seed}"), SPLITS[split], [], set()
     while len(out) < n:
         a = r.choice(list(s["acts"])); lo, hi = s["acts"][a]
