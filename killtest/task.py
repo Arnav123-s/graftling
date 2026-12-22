@@ -41,6 +41,14 @@ SPLITS["varied"] = {
         "confirmed! {a}{w} {t} {d}", "sorry running behind, {a}{w} is now {d} at {t}", "{a}{w} starts {t} {d}", "block out {d} {t} for me, {a}{w}",
         "mum says {a}{w} is {d} {t}", "yes to {a}{w}! see you {d} {t}", "they changed {a}{w} to {t} on {d}"]}
 
+# Written after the plain program was locked and every model here was trained. New wording, activities and names.
+SPLITS["fresh"] = {
+    "acts": {**hours(8, 11, "pancakes, canoe trip, x-ray"), **hours(13, 17, "allotment visit, plumber, violin recital, chemistry revision, trampoline park, mortgage appointment"),
+             **hours(18, 21, "fireworks, curry, escape room, salsa, stargazing")},
+    "names": "Beatriz Callum Dmitri Esme Farid Gwen Hamza Imogen Jorge Keiko Lars Maeve Nadia Otis Pooja Rafael".split(),
+    "shapes": ["fancy {a}{w} {d}? say {t}?", "got us tickets, {a}{w} {d} {t}", "any chance of {a}{w} {d} {t}?", "right thats sorted, {a}{w}, {d}, {t}", "{t} {d} still ok for {a}{w}?",
+               "meet you there {d} {t} ({a}{w})", "im in for {a}{w} {d}, shall we say {t}", "note to self {a}{w} {t} {d}", "quick one - {a}{w} got pushed to {d} {t}", "would {d} {t} suit you for {a}{w}?"]}
+
 def say_time(r, h, m):
     h12, half = (h % 12 or 12), ("am" if h < 12 else "pm")
     mm = f":{m:02d}" if m else ""

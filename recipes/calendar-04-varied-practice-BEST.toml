@@ -1,0 +1,23 @@
+# Best so far. The only change from recipe 01 is more varied practice.
+job = "messy message -> calendar entry"
+start = "HuggingFaceTB/SmolLM2-135M-Instruct"
+[grow]
+steps = 200
+batch = 8
+learning_rate = 0.001
+lora_rank = 8
+data = "varied"             # 1,000 made-up messages, 70 activities, 76 names, 24 sentence shapes
+instruction = "long"
+answer_format = "json"
+[result]
+verdict = "works"
+right = 96
+of = 100
+fresh_right = 118           # the number to trust
+fresh_of = 150
+compare_with = "recipe 01 at 200 steps: 81 of 100, and 77 of 150 fresh"
+luck = 0.0001               # less than this
+runs = 1
+reproduced_by_others = 0
+[lesson]
+surprise = "it was behind at step 100 (59 against 77) and ahead at step 200, so stopping weak-looking runs early would have lost it"

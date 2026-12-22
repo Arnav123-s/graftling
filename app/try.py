@@ -1,0 +1,90 @@
+"""Use a grown child in your browser. Everything stays on this computer. Needs only Python and llama.cpp."""
+import argparse, datetime as dt, http.server, json, os, re, socket, subprocess, sys, threading, time, urllib.request, webbrowser
+from pathlib import Path
+HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent / "killtest"))
+import task
+WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+DAY_WORDS = {w: d for d, ws in task.DAYS.items() for w in ws} | {"tonight": "today", "2day": "today", "tmw": "tomorrow", "2moro": "tomorrow", "thur": "thursday", "weds": "wednesday"}
+
+def times_in(message):
+    """Every clock time the message could mean -> {HH:MM: is am/pm a guess?}. Plain rules, no AI."""
+    found, m = {}, message.casefold()
+    for w, t in (("noon", "12:00"), ("midday", "12:00"), ("midnight", "00:00")):
+        if re.search(rf"\b{w}\b", m): found[t] = False
+    for h, mm, half in re.findall(r"(?<![\d:.])(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\b)?(?![\d:])", m):
+        h, mm = int(h), int(mm or 0)
+        if h > 23 or mm > 59: continue
+        if half and 1 <= h <= 12: found[f"{h % 12 + 12 * (half[0] == 'p'):02d}:{mm:02d}"] = False
+        elif h > 12 or h == 0: found[f"{h:02d}:{mm:02d}"] = False
+        else:
+            zero = re.search(rf"(?<!\d)0{h}[:.]{mm:02d}", m)      # 07:30 is written the 24-hour way
+            for x in ([h] if zero else [h % 12, h % 12 + 12]): found.setdefault(f"{x:02d}:{mm:02d}", not zero)
+    return found
+
+def prompt(message):
+    clean = message.replace("<|", "< |")                    # a message must never act as an instruction to the model
+    return f"<|im_start|>system\n{task.SYSTEM}<|im_end|>\n<|im_start|>user\n{clean}<|im_end|>\n<|im_start|>assistant\n"
+
+def check(message, text, today):
+    """Turn the model's words into an entry, and list every promise it broke."""
+    m = re.search(r"\{.*?\}", text, re.S)
+    try: got = json.loads(m.group(0)) if m else {}
+    except ValueError: got = {}
+    title, day, clock = (str(got.get(k) or "").strip() for k in ("title", "day", "time")); doubts = []
+    words = lambda s: re.findall(r"[^\W\d_]+", s.casefold())
+    if not title or any(w not in words(message) and w != "with" for w in words(title)): doubts.append("title")
+    day = day.casefold(); date = None
+    if day in ("today", "tomorrow"): date = today + dt.timedelta(days=day == "tomorrow")
+    elif day in WEEK: date = today + dt.timedelta(days=(WEEK.index(day) - today.weekday()) % 7)
+    said = {DAY_WORDS[w] for w in re.findall(r"\w+", message.casefold()) if w in DAY_WORDS}
+    if not date or day not in said or len(said) > 1: doubts.append("day")
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", clock): doubts.append("time"); clock = ""
+    elif clock not in times_in(message): doubts.append("time")
+    return {"title": title, "date": date.isoformat() if date else "", "time": clock, "doubts": doubts, "guessed_half": times_in(message).get(clock, False)}
+
+def free_port():
+    with socket.socket() as s: s.bind(("127.0.0.1", 0)); return s.getsockname()[1]
+
+def main():
+    p = argparse.ArgumentParser(); home = Path(os.environ.get("GRAFTLING_HOME", Path.home() / ".graftling"))
+    p.add_argument("--model"); p.add_argument("--server", default=str(home / "llamacpp/bin/llama-server.exe")); p.add_argument("--port", type=int, default=0)
+    p.add_argument("--threads", type=int, default=4); p.add_argument("--no-browser", action="store_true"); a = p.parse_args()
+    grown = sorted((home / "work").glob("*-Q8_0.gguf"), key=lambda f: f.stat().st_mtime)
+    model = a.model or (str(grown[-1]) if grown else sys.exit("No child found yet. Grow one first: bash killtest/grow.sh my-first-child"))
+    for f in (model, a.server):
+        if not Path(f).is_file(): sys.exit(f"Can't find {f}")
+    brain, page = free_port(), a.port or free_port()
+    srv = subprocess.Popen([a.server, "-m", model, "--host", "127.0.0.1", "--port", str(brain), "-c", "1024", "-np", "1", "-t", str(a.threads)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    def ask(path, body=None):
+        r = urllib.request.Request(f"http://127.0.0.1:{brain}{path}", json.dumps(body).encode() if body else None, {"Content-Type": "application/json"})
+        return json.load(urllib.request.urlopen(r, timeout=60))
+    class Page(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *_): pass                     # never write messages to a log
+        def send(self, code, body, kind="application/json"):
+            self.send_response(code); self.send_header("Content-Type", kind + "; charset=utf-8"); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        def ours(self): return self.headers.get("Host") in (f"127.0.0.1:{page}", f"localhost:{page}")
+        def do_GET(self):
+            if self.ours() and self.path == "/": self.send(200, (HERE / "page.html").read_bytes(), "text/html")
+            else: self.send(404, b"{}")
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            if not self.ours() or self.path != "/ask" or self.headers.get("Content-Type") != "application/json" or n > 4000: return self.send(400, b"{}")
+            try:
+                msg = str(json.loads(self.rfile.read(n))["message"]).strip()[:500]; t = time.time()
+                o = ask("/completion", {"prompt": prompt(msg), "temperature": 0, "n_predict": 64, "stop": ["<|im_end|>"]})["content"]
+                self.send(200, json.dumps({**check(msg, o, dt.date.today()), "seconds": round(time.time() - t, 1)}).encode())
+            except Exception: self.send(500, b"{}")
+    try:
+        for _ in range(240):
+            if srv.poll() is not None: sys.exit("The model could not start.")
+            try: ask("/health"); break
+            except OSError: time.sleep(.25)
+        else: sys.exit("The model took too long to start.")
+        web = http.server.ThreadingHTTPServer(("127.0.0.1", page), Page); url = f"http://127.0.0.1:{page}/"
+        print(f"Graftling is ready: {url}\nClose this window to stop it.", flush=True)
+        if not a.no_browser: threading.Timer(.3, webbrowser.open, [url]).start()
+        web.serve_forever()
+    except KeyboardInterrupt: pass
+    finally: srv.terminate()
+if __name__ == "__main__": main()

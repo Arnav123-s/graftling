@@ -1,0 +1,21 @@
+# Varied practice did not rescue the short instruction and short answer format.
+job = "messy message -> calendar entry"
+start = "HuggingFaceTB/SmolLM2-135M-Instruct"
+[grow]
+steps = 200
+batch = 8
+learning_rate = 0.001
+lora_rank = 8
+data = "varied"             # 1,000 made-up messages, 70 activities, 76 names, 24 sentence shapes
+instruction = "short"
+answer_format = "compact"
+[result]
+verdict = "failed: this method, not the goal"
+right = 70
+of = 100
+compare_with = "recipe 04: 96. The limit set beforehand was 5 answers behind"
+speed_gain = 3.50           # per step, against recipe 01
+runs = 1
+reproduced_by_others = 0
+[lesson]
+opens = "it may need more steps; not tested"

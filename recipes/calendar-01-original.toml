@@ -1,4 +1,4 @@
-# Best so far.
+# Beaten by recipe 04, which only changed the practice messages.
 job = "messy message -> calendar entry"
 start = "HuggingFaceTB/SmolLM2-135M-Instruct"
 [grow]
@@ -10,9 +10,11 @@ data = "practice"           # 1,000 made-up messages, 10 activities
 instruction = "long"
 answer_format = "json"
 [result]
-verdict = "works"
+verdict = "works, but only on messages like its practice"
 right = 82                  # step 200 already scored 81
 of = 100
+fresh_right = 77            # on 150 fresh messages, measured at step 200
+fresh_of = 150
 untrained_right = 0
 runs = 1                    # one random start: not yet reproduced
 reproduced_by_others = 0
