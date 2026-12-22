@@ -1,0 +1,20 @@
+# Three generations of children, compared with the same training without a family tree.
+# Pass marks were fixed in killtest/family.py before the run. Result: FAILED mark 1, so the family tree is not worth having as built.
+job = "calendar"
+parent = "calendar-04-varied-practice (200 steps)"
+machine = "one Colab L4 machine, 32 minutes; training and testing for all competitors on that same machine"
+children_per_generation = 3
+generations = 3
+steps_per_child = 50
+
+[sealed_exam]            # 300 messages, opened once on 22 Dec 2026, now used up
+first_parent = 254
+family = 254             # no child ever replaced the parent, so this is the same model
+best_of_9_children = 245 # difference from the parent could be luck (p = 0.21)
+trained_520_steps_more = 218 # clearly worse: lost 52, gained 16 (p < 0.0001)
+
+[lesson]
+measured = "More of the same practice did not help, and a lot of it did harm. 32 of the parent's 39 mistakes on the 250 choosing messages were in the title only or included the title."
+likely_reason = "Not proven: practice was almost perfectly learned already, so extra steps taught its word list by heart instead of teaching the model to copy new words."
+try_next = "Practice with far more different words, or only allow title words that appear in the message. Needs a new sealed exam."
+limits = "One run. Per-message answers and models were lost when the connection dropped while packing them; only the progress notes remain (killtest/results/family-1-progress-notes.jsonl)."

@@ -1,0 +1,15 @@
+{"kind": "best of separate children", "when": "2026-12-22 21:43:51", "scores": {"g1-a": 211, "g1-b": 211, "g1-c": 210}, "best": "parent0"}
+{"kind": "rehearsal result", "when": "2026-12-22 21:44:24", "of": 6, "right": {"first parent": 4, "family": 4, "straight": 4, "best of 9": 4}, "family_vs": {"first parent": {"lost": 0, "gained": 0, "luck": 1.0}, "straight": {"lost": 0, "gained": 0, "luck": 1.0}, "best of 9": {"lost": 0, "gained": 0, "luck": 1.0}}, "straight_vs_parent": {"lost": 0, "gained": 0, "luck": 1.0}, "minutes": 6.0}
+{"kind": "train", "device": "cuda", "start": "parent0", "data": "mixed", "short": false, "fmt": "json", "when": "2026-12-22 21:43:49", "why": "finished", "steps": 3, "total_steps": 3, "batch": 8, "n": 24, "epochs": 1, "seed": 77, "lr": 0.0005, "rank": 8, "threads": 6, "mean_tokens": 125.0, "sec_per_step": 0.43, "slowest_tenth": 0.222, "predicted_full_minutes": 0.0, "predicted_worst_minutes": 0.0, "peak_gb": 2.29, "lo
+{"kind": "grown", "when": "2026-12-22 21:46:23", "child": "g1-b", "start": "parent0", "data": "wild", "lr": 0.0005, "seed": 1010, "steps": 50}
+{"kind": "grown", "when": "2026-12-22 21:46:43", "child": "g1-c", "start": "parent0", "data": "hard-1", "lr": 0.0005, "seed": 1020, "steps": 50}
+{"kind": "grown", "when": "2026-12-22 21:53:02", "child": "g2-c", "start": "parent0", "data": "hard-2", "lr": 0.0005, "seed": 2020, "steps": 50}
+{"kind": "generation", "when": "2026-12-22 21:56:31", "number": 2, "parent": "parent0", "parent_right": 211, "children": {"g2-a": 205, "g2-b": 203, "g2-c": 196}, "best": "g2-a", "confirm": [null, null], "kept": "parent"}
+{"kind": "grown", "when": "2026-12-22 21:58:30", "child": "g3-c", "start": "parent0", "data": "hard-3", "lr": 0.0002, "seed": 3020, "steps": 50}
+{"kind": "family done", "when": "2026-12-22 22:02:00", "tree": [null, null, null], "final": "parent0", "minutes": 17.6}
+{"kind": "grown", "when": "2026-12-22 22:04:04", "child": "straight", "start": "parent0", "data": "mixed", "lr": 0.0005, "seed": 77, "steps": 520}
+{"kind": "grown", "when": "2026-12-22 22:05:03", "child": "solo1-c", "start": "parent0", "data": "hard-1", "lr": 0.0005, "seed": 51020, "steps": 50}
+{"kind": "grown", "when": "2026-12-22 22:06:01", "child": "solo2-c", "start": "parent0", "data": "hard-1", "lr": 0.001, "seed": 52020, "steps": 50}
+{"kind": "grown", "when": "2026-12-22 22:06:01", "child": "solo2-c", "start": "parent0", "data": "hard-1", "lr": 0.001, "seed": 52020, "steps": 50}
+{"kind": "best of separate children", "when": "2026-12-22 22:13:01", "scores": {"g1-a": 209, "g1-b": 205, "g1-c": 195, "solo1-a": 212, "solo1-b": 209, "solo1-c": 194, "solo2-a": 215, "solo2-b": 202, "solo2-c": 201}, "best": "solo2-a"}
+{"kind": "SEALED EXAM", "when": "2026-12-22 22:16:23", "of": 300, "right": {"first parent": 254, "family": 254, "straight": 218, "best of 9": 245}, "family_vs": {"first parent": {"lost": 0, "gained": 0, "luck": 1.0}, "straight": {"lost": 16, "gained": 52, "luck": 0.0}, "best of 9": {"lost": 16, "gained": 25, "luck": 0.211}}, "straight_vs_parent": {"lost": 52, "gained": 16, "luck": 0.0}, "minutes": 32.0}
