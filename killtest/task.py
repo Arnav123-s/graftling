@@ -87,6 +87,22 @@ JUDGES = ("check", "fresh", "confirm", "exam", "exam2"); WORDS = []
 _ASIDE = ["parking is free there. ", "great news about the house! ", "the kids are asleep. ", "i found my keys. ", "traffic was awful. ", "thanks for the card! ", "my phone died earlier. ", "so tired lol. ", "the train was late again. ", "love the new kitchen! ", "nobody answered. ", "that film was brilliant! "]
 _FRAME = ["stick {a}{w} in the diary for {d} {t}", "i think {a}{w} is {d} {t}", "sadly {a}{w} cant be earlier than {t} {d}", "please book {a}{w} {d} {t}", "do we still have {a}{w} {d} {t}", "off to {a}{w} {d}, {t}", "are you coming to {a}{w} {d} at {t}", "change of plan, {a}{w} {d} {t}", "just heard {a}{w} is {t} {d}", "{d} looks good, {t}, {a}{w}, ok"]
 
+def make_everyday(kind, n, seed):
+    """real = hundreds of new activities; phrases = many new ways of saying it; both = both. Half of everything stays as before."""
+    import everyday
+    r, out, seen, old = random.Random(f"{kind}-{seed}"), [], set(), [SPLITS["varied"], SPLITS["wild"]]
+    while len(out) < n:
+        s = r.choice(old); acts, shapes = s["acts"], s["shapes"]
+        if kind != "phrases" and r.random() < .5: acts = everyday.ACTS
+        if kind != "real" and r.random() < .5: shapes = everyday.SAY
+        a = r.choice(list(acts)); h, m, d = r.randint(*acts[a]), r.choice([0, 0, 0, 15, 30, 45]), r.choice(list(DAYS)); who = r.choice(s["names"] + [None] * (len(s["names"]) // 2))
+        w = f"{r.choice([' with ', ' w/ ', ' w '])}{who}" if who and " with " not in a else ""; msg = r.choice(shapes).format(a=a, w=w, d=r.choice(DAYS[d]), t=say_time(r, h, m))
+        if shapes is everyday.SAY and r.random() < .3: msg = r.choice(_ASIDE + _OPEN) + msg
+        if r.random() < .4: msg = msg.lower()
+        if msg in seen: continue
+        seen.add(msg); out.append({"message": msg, "answer": {"title": a + (f" with {who}" if w else ""), "day": d, "time": f"{h:02d}:{m:02d}"}})
+    return out
+
 def use_words(model):
     """Take ordinary-looking words from the model's own vocabulary, leaving out every word that any judging message uses."""
     judged = {w for k in JUDGES for f in ("acts", "names", "shapes") for x in SPLITS[k][f] for w in re.findall(r"[a-z]+", x.lower())}
@@ -123,6 +139,7 @@ def make(split, n, seed):
     if split == "select": return make("check", 100, 0) + make("fresh", 150, 0)      # already studied, so only good for choosing
     if split == "choose": return make("check", 100, 0) + make("fresh", 150, 0) + make("confirm", 200, 1)      # all studied already
     if split == "words": return make_words(n, seed)
+    if split in ("real", "phrases", "both"): return make_everyday(split, n, seed)
     r, s, out, seen = random.Random(f"{split}-{seed}"), SPLITS[split], [], set()
     while len(out) < n:
         a = r.choice(list(s["acts"])); lo, hi = s["acts"][a]
