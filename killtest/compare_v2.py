@@ -10,6 +10,7 @@ Round 1 (random words): no new kind beat version 1, so exam2 stayed closed.
 Round 2 (everyday.py: real / phrases / both), rule written before training: exam2 is opened only if the best kind's average over
 three starts, with the copying fix, is at least version 1's 393 of 450. Then its best start is judged by marks 1 and 2.
 The control is round 1's old-words kind: 377, 404, 385 (average 389).
+Round 2 averages: real 388, phrases 403 (409, 394, 407), both 399. So phrases-1 is judged. Written before exam2 was opened.
 Usage: python compare_v2.py old.jsonl new.jsonl"""
 import json, sys
 from math import comb

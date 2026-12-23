@@ -2,7 +2,7 @@
 import json,sys,collections,re
 import task
 D=task.make("choose",0,0); n=lambda s:" ".join(s.split()).casefold(); X={}
-for L in ["v1"]+[f"{k}-{i}" for k in("control","more","words") for i in(1,2,3)]:
+for L in ["v1"]+[f"{k}-{i}" for k in("control","more","words","real","phrases","both") for i in(1,2,3)]:
     R=[json.loads(l) for l in open(f"results/copy-words-{L}-choose-0.jsonl",encoding="utf-8")]; X[L]=R; c=collections.Counter()
     for r,x in zip(R,D):
         assert r["message"]==x["message"]; 
