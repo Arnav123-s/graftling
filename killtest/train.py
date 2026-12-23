@@ -26,6 +26,8 @@ else: model = get_peft_model(model, LoraConfig(r=a.rank, lora_alpha=2 * a.rank, 
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "up_proj", "down_proj", "gate_proj"])); model.train()
 model.to(dev)
 def encode(ex):
+    if "reply" in ex:          # any other job, from teach.py
+        q = tok(f"<|im_start|>system\n{ex['system']}<|im_end|>\n<|im_start|>user\n{ex['message'].replace('<|', '< |')}<|im_end|>\n<|im_start|>assistant\n", add_special_tokens=False)["input_ids"]; y = tok(ex["reply"] + "<|im_end|>", add_special_tokens=False)["input_ids"]; return q + y, [-100] * len(q) + y
     q = tok.apply_chat_template(task.messages(ex, a.short), tokenize=False, add_generation_prompt=True)
     q = tok(q, add_special_tokens=False)["input_ids"]; y = tok(task.write(ex["answer"], a.fmt) + "<|im_end|>", add_special_tokens=False)["input_ids"]
     return q + y, [-100] * len(q) + y          # learn only from the answer, not the question
