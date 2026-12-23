@@ -1,7 +1,7 @@
 #!/bin/bash
 # Grow one child: train -> merge -> shrink -> run -> score.   Usage: bash grow.sh NAME   (best recipe so far)   or with your own settings: bash grow.sh NAME --data varied
 # Gentle by default: 2 processor threads at the lowest priority, so the computer stays usable. In a hurry? FAST=1 bash grow.sh NAME
-set -e; cd "$(dirname "$0")"; H=$(cygpath -m "${GRAFTLING_HOME:-$HOME/.graftling}"); PY=$H/env/Scripts/python.exe; W=$H/work; N=${1:?give the child a name}; shift
+set -e; cd "$(dirname "$0")"; H=${GRAFTLING_HOME:-$HOME/.graftling}; PY=$H/env/bin/python; if command -v cygpath >/dev/null; then H=$(cygpath -m "$H"); PY=$H/env/Scripts/python.exe; fi; W=$H/work; N=${1:?give the child a name}; shift
 export PYTHONUTF8=1 HF_HUB_DISABLE_PROGRESS_BARS=1; if [ $# = 0 ]; then set -- --data phrases --n 3200 --epochs 1 --seed 1; STEPS=${STEPS:-400}; fi; STEPS=${STEPS:-200}; CHECK=${CHECK:-100}
 if [ -n "$FAST" ]; then T=6; else T=2; export GRAFTLING_GENTLE=1; fi
 "$PY" train.py --model "$H/model" --out "$W/$N" --max-steps "$STEPS" --threads "$T" --max-seconds "${MAX_SECONDS:-21600}" "$@" | tee "train-$N.log"

@@ -106,16 +106,17 @@ Every experiment becomes a small text file in [`recipes/`](recipes): the setting
 
 ## Try it
 
-Needs Windows 10 or 11, [Git Bash](https://git-scm.com/downloads) and [uv](https://docs.astral.sh/uv/). It downloads about 0.6 GB into one folder, `.graftling` in your home folder. Delete that folder to uninstall.
+Needs Windows 10 or 11 with [Git Bash](https://git-scm.com/downloads), or 64-bit Linux (new, not fully tested yet), and [uv](https://docs.astral.sh/uv/). It downloads about 0.6 GB into one folder, `.graftling` in your home folder. Delete that folder to uninstall.
 
 ```bash
 git clone https://github.com/Arnav123-s/graftling
 cd graftling/killtest
-bash setup.sh
-bash grow.sh my-first-child
+bash setup.sh --ready
 ```
 
-Then double-click **Start Graftling.bat**. A page opens in your browser: paste a message, check the entry, and save it as a calendar file. Everything stays on your computer.
+That includes our finished calendar child (145 MB), so you can use it straight away. To grow your own instead, run `bash setup.sh` and then `bash grow.sh my-first-child`.
+
+Then double-click **Start Graftling.bat**, or on Linux run `~/.graftling/env/bin/python ../app/try.py`. A page opens in your browser: paste a message, check the entry, and save it as a calendar file. Everything stays on your computer.
 
 **Growing is gentle by default.** It uses 2 processor threads at the lowest priority and about 2.6 GB of memory, so you can keep using your computer. It won't start if memory is too low, it saves its progress if it reaches its time, memory or battery limit, and it removes its own large temporary files.
 

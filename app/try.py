@@ -83,7 +83,7 @@ def free_port():
 
 def main():
     p = argparse.ArgumentParser(); home = Path(os.environ.get("GRAFTLING_HOME", Path.home() / ".graftling"))
-    p.add_argument("--model"); p.add_argument("--server", default=str(home / "llamacpp/bin/llama-server.exe")); p.add_argument("--port", type=int, default=0)
+    p.add_argument("--model"); p.add_argument("--server", default=str(home / f"llamacpp/bin/llama-server{'.exe' if os.name == 'nt' else ''}")); p.add_argument("--port", type=int, default=0)
     p.add_argument("--threads", type=int, default=4); p.add_argument("--no-browser", action="store_true"); a = p.parse_args()
     grown = sorted((home / "work").glob("*-Q8_0.gguf"), key=lambda f: f.stat().st_mtime)
     model = a.model or (str(grown[-1]) if grown else sys.exit("No child found yet. Grow one first: bash killtest/grow.sh my-first-child"))
