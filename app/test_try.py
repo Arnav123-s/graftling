@@ -24,4 +24,15 @@ assert (r["title"], r["doubts"], r["time"], len(calls)) == ("chemistry revision"
 g = app.title_rules("hi, dentist fri 5:15pm w/ Zoë (café)"); assert "5" not in g.replace("w5", "") and '"fri"' not in g and 'w1 ::= ("dentist" | "Dentist") ("\\"" | " " w2)' in g and 'w3 ::= ("Zoë" | "zoë") ("\\"")' in g, g
 assert app.title_rules("fri 5pm") == "" and app.title_rules("???") == ""
 ask, calls = fake('{"title": "gym", "day": "monday", "time": "18:00"}'); assert app.answer("gym mon 6pm", ask, TUE)["doubts"] == [] and len(calls) == 1
+# spoken times are read as digits, and ordinary number words are left alone
+for m, want in [("meeting at two thirty pm on friday", "meeting at 2:30 pm on friday"), ("call at six hundred pm", "call at 6 pm"), ("lunch at three hundred and thirty pm", "lunch at 3:30 pm"), ("one meeting at ten o'clock", "one meeting at 10"),
+                ("gym at seven tomorrow", "gym at 7 tomorrow"), ("gym friday at seven", "gym friday at 7"), ("call at one of the shops", None), ("meet at seven dials friday 6pm", None), ("remind me two days before", None), ("buy six eggs friday", None)]:
+    assert app.digits(m) == (want or m), (m, app.digits(m))
+# a day or time nobody gave is left blank, never invented; one clearly stated is used even if the model slips
+def say(m, t, d, c): ask, _ = fake(json.dumps({"title": t, "day": d, "time": c}), t + '"'); return app.answer(m, ask, TUE)
+r = say("add yoga for friday", "yoga", "friday", "14:00"); assert (r["date"], r["time"], r["missing"], r["doubts"]) == ("2026-12-25", "", ["time"], ["time"]), r
+r = say("set an event", "event", "tuesday", "14:00"); assert (r["date"], r["time"], r["missing"]) == ("", "", ["day", "time"]), r
+r = say("sally's party saturday at ten pm", "party", "saturday", "10:00"); assert (r["time"], r["missing"], r["doubts"]) == ("22:00", [], ["time"]), r
+r = say("gym monday 6pm", "gym", "friday", "18:00"); assert (r["date"], r["doubts"]) == ("2026-12-28", ["day"]), r
+r = say("gym mon or tue 6pm", "gym", "monday", "18:00"); assert (r["date"], r["missing"], r["doubts"]) == ("2026-12-28", [], ["day"]), r
 print(f"{len(good) + 1} right answers pass, {len(bad) + 1} wrong ones flagged, 0 false alarms in {n} correct made-up entries")

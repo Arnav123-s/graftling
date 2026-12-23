@@ -7,6 +7,17 @@ WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sun
 
 DAY_WORDS = {w: d for d, ws in task.DAYS.items() for w in ws} | {"tonight": "today", "2day": "today", "tmw": "tomorrow", "2moro": "tomorrow", "thur": "thursday", "weds": "wednesday"}
 
+HOURS = {w: i for i, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)}
+MINUTES = {"oh five": 5, "five": 5, "ten": 10, "fifteen": 15, "twenty": 20, "twenty five": 25, "thirty": 30, "thirty five": 35, "forty": 40, "forty five": 45, "fifty": 50, "fifty five": 55}
+
+def digits(message):
+    """Spoken clock times to digits: "two thirty pm" -> "2:30 pm", "ten o'clock" -> "10", "at seven tomorrow" -> "at 7 tomorrow"."""
+    h, m = "|".join(HOURS), "|".join(sorted(MINUTES, key=len, reverse=True)); after = "|".join(DAY_WORDS) + "|on|in the|for|with|this|next|and"
+    def put(x): mm = MINUTES.get((x["m"] or "").lower(), 0); return str(HOURS[x["h"].lower()]) + (f":{mm:02d}" if mm else "")
+    for rule in (rf"\b(?P<h>{h})(?: hundred)?(?: and)?(?: (?P<m>{m}))?(?= ?[ap]\.? ?m\b)", rf"\b(?P<h>{h})(?: (?P<m>{m}))? o['\u2019 ]? ?clock\b", rf"(?<=\bat )(?P<h>{h})(?: (?P<m>{m}))?(?=\s*(?:$|[,.!?]|(?:{after})\b))"):
+        message = re.sub(rule, put, message, flags=re.I)
+    return message
+
 def times_in(message):
     """Every clock time the message could mean -> {HH:MM: is am/pm a guess?}. Plain rules, no AI."""
     found, m = {}, message.casefold()
@@ -34,14 +45,16 @@ def check(message, text, today):
     title, day, clock = (str(got.get(k) or "").strip() for k in ("title", "day", "time")); doubts = []
     words = lambda s: re.findall(r"[^\W\d_]+", s.casefold())
     if not title or any(w not in words(message) and w != "with" for w in words(title)): doubts.append("title")
-    day = day.casefold(); date = None
+    said = {DAY_WORDS[w] for w in re.findall(r"\w+", message.casefold()) if w in DAY_WORDS}; clocks = times_in(message); day = day.casefold(); date = None
+    missing = [k for k, v in (("day", said), ("time", clocks)) if not v]     # never fill in what nobody said
+    wrong_day, wrong_time = day not in said, clock not in clocks
+    if wrong_day: day = min(said) if len(said) == 1 else ""                 # one clear day or time in the message wins, but stays marked
+    if wrong_time: clock = min(clocks) if len(clocks) == 1 else ""
     if day in ("today", "tomorrow"): date = today + dt.timedelta(days=day == "tomorrow")
     elif day in WEEK: date = today + dt.timedelta(days=(WEEK.index(day) - today.weekday()) % 7)
-    said = {DAY_WORDS[w] for w in re.findall(r"\w+", message.casefold()) if w in DAY_WORDS}
-    if not date or day not in said or len(said) > 1: doubts.append("day")
-    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", clock): doubts.append("time"); clock = ""
-    elif clock not in times_in(message): doubts.append("time")
-    return {"title": title, "date": date.isoformat() if date else "", "time": clock, "doubts": doubts, "guessed_half": times_in(message).get(clock, False)}
+    if wrong_day or len(said) > 1: doubts.append("day")
+    if wrong_time: doubts.append("time")
+    return {"title": title, "date": date.isoformat() if date else "", "time": clock, "doubts": doubts, "missing": missing, "guessed_half": clocks.get(clock, False)}
 
 def title_rules(message):
     """A grammar for llama.cpp: copy the title from the message, in order. It may start at any word and stop after any word,
@@ -59,7 +72,7 @@ def title_rules(message):
 
 def answer(message, ask, today):
     """Ask once. If the title has a word the message never used, write only the title again, copying from the message. It stays marked "please check"."""
-    first = {"prompt": prompt(message), "temperature": 0, "n_predict": 64, "stop": ["<|im_end|>"]}; r = check(message, ask("/completion", first)["content"], today)
+    message = digits(message); first = {"prompt": prompt(message), "temperature": 0, "n_predict": 64, "stop": ["<|im_end|>"]}; r = check(message, ask("/completion", first)["content"], today)
     if "title" in r["doubts"] and title_rules(message):
         again = ask("/completion", {**first, "prompt": first["prompt"] + '{"title": "', "n_predict": 48, "grammar": title_rules(message)})["content"].split('"')[0].strip()
         if again: r["title"] = again

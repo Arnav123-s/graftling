@@ -32,6 +32,8 @@ Gardeners graft a small new shoot onto a strong root. Graftling adds a small tra
 5. **Random words** in practice made the model worse.
 6. **More ways of saying things** made it better: 82% to 90% on a new sealed exam. This became version 1.1.
 
+7. **Other people's words** showed two gaps that needed no training: spoken times ("two pm") and missing details.
+
 Each step used different test messages, so compare scores only within a step.
 
 ## What works so far
@@ -54,6 +56,16 @@ The new model fixed 40 entries and broke 16 (p = 0.002). The sealed messages use
 - **More ways of saying things.** 93 new phrasings raised the average over three tries. 318 new activities didn't.
 - **Copying the title.** If a title has a word you never wrote, the model writes it again and may only copy from your message. On 200 other new messages this took version 1 from 145 right to 163, and broke none. The entry still says "please check".
 - **Checkable promises.** The title, day and time must come from the message, or the app says "please check". Mistakes made of your own words can still slip through.
+
+**Requests written by other people.** We tried 120 voice-assistant requests from [SLURP](https://github.com/pswietojanski/slurp) that we hadn't looked at. The app now reads spoken times such as "two thirty pm", and leaves the day or time blank if you didn't give one. The model is the same:
+
+| | Before | Now |
+|---|---|---|
+| Fully right, of 14 complete requests | 10 | **13** |
+| Shown without a warning, of those 14 | 0 | **12** (1 wrong) |
+| Made up a missing day or time, of 102 | 101 | **9** |
+
+These are small numbers, and SLURP doesn't say what a title should be, so "right" means the day, the time, and a title containing the labelled event. It still can't read dates like "march fifth", repeat an event every week, or tell "next Saturday" from "this Saturday".
 
 Average right out of 450 messages we had already studied, with three random starts per kind:
 
@@ -111,7 +123,7 @@ Then double-click **Start Graftling.bat**. A page opens in your browser: paste a
 
 - **Not yet compared with a ready-made model and a good prompt.** That is the next big test. The simple rules were also written quickly and could be improved. If Graftling loses it, training isn't worth the effort for this job.
 - The practice comparison has three random starts per kind, but only one model per version took the sealed exam. Older results are single runs.
-- All messages are made up, and the same author wrote the practice and the fresh ones. Real ones will be messier.
+- The exam messages are made up, and the same author wrote the practice and the fresh ones. The SLURP requests were spoken to an assistant, so neither set is quite like messages between friends.
 - Both sealed exams have now been used, so the next version needs a new one.
 - Most mistakes left are titles built from the wrong words, such as "rain" for "looks like rain but bingo is going ahead". The rest guess morning or afternoon wrongly.
 - Shared lessons helping someone else is still **an idea we plan to test**, not a result.
@@ -131,6 +143,8 @@ Then double-click **Start Graftling.bat**. A page opens in your browser: paste a
 Google Research's [Model Specializer](https://research.google/blog/beyond-the-bottleneck-rapid-ai-prototyping-with-model-specializer/) (December 2026) turns a dataset and a goal in plain words into a tuned model, and it is far ahead of us on automation. We share the aim, and Graftling focuses on tiny models that train and run on your own computer.
 
 [Mobile AI Factory](https://github.com/evanly-gh/SLM_Factory) also trains, shrinks and tests small models for phones, and goes much further than we do. Its launch scripts ask for two data-centre GPUs. Graftling explores what is possible on an ordinary laptop, with recipes shared between people.
+
+Tested with [SLURP](https://github.com/pswietojanski/slurp) (Bastianelli, Vanzo, Swietojanski and Rieser, 2020; text under CC BY 4.0), which is not included here.
 
 Built with [SmolLM2](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct), [llama.cpp](https://github.com/ggml-org/llama.cpp), [PEFT](https://github.com/huggingface/peft) and [Transformers](https://github.com/huggingface/transformers). Much of the code and text was written with Claude, an AI assistant.
 
