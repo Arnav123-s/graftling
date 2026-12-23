@@ -10,7 +10,7 @@
 
 Gardeners graft a small new shoot onto a strong root. Graftling adds a small trained piece to an existing open model in the same way.
 
-> **Version 1 is an early experiment:** one job, one laptop, one run per result. Today steps 2 to 4 work for one built-in job, making calendar entries. Please don't rely on it for anything important.
+> **This is an early experiment:** one job and one laptop. Today steps 2 to 4 work for one built-in job, making calendar entries. Please don't rely on it for anything important.
 
 **The goal:** nobody should need a powerful computer, a big budget or AI knowledge to have a good AI for the things they do every day. **Your device doesn't grow. The shared knowledge does.**
 
@@ -19,7 +19,7 @@ Gardeners graft a small new shoot onto a strong root. Graftling adds a small tra
 | Train and run a small AI on an ordinary laptop | Works for one job |
 | A simple page to use it | First version |
 | Recipes, including failures | Started; nobody else has reproduced one yet |
-| Models that keep improving by themselves | Next |
+| Models that keep improving by themselves | First try failed; the loop correctly kept the old model |
 | Your own job from your own examples | Planned |
 | Skills that join together | Planned |
 
@@ -29,23 +29,42 @@ Gardeners graft a small new shoot onto a strong root. Graftling adds a small tra
 
     dinner w/ Sam fri 7ish   ->   dinner with Sam, Friday, 19:00
 
-A 135-million-parameter model, trained on a laptop with 16 GB of memory and no NVIDIA card:
+A 135-million-parameter model that runs on a laptop with 16 GB of memory and no NVIDIA card. Judged on **300 sealed messages**, opened once, through the app itself:
 
-| | 100 messages we studied | **150 fresh messages** |
+| | Right | Wrong without a warning |
 |---|---|---|
-| Untrained model | 0% | not run |
-| Simple rules without AI, to check that AI is needed | 49% | 45% |
-| Trained, little variety in practice | 81% | 51% |
-| **Trained, varied practice** | **96%** | **79%** |
+| Version 1 model | 246 (82%) | 41 |
+| **Version 1.1 model** | **270 (90%)** | **19** |
 
-**Trust the 79%.** The fresh messages use wording, names and activities that no model had seen.
+The new model fixed 40 entries and broke 16 (p = 0.002). The sealed messages use wording, names and activities that no model had practised on. They are still made up, so real messages may score lower.
 
-- **Practice variety mattered most.** Same steps, same number of examples, only more varied.
-- **Checkable promises help.** The title, day and time must come from the message, or the app says "please check". On fresh messages this caught 26 of 32 mistakes, blocked no right answers, and 95% of the answers let through were right.
-- **Promises don't rescue a weak model.** They caught only 31 of the older model's 73 mistakes.
-- **Cost:** about 37 minutes of training while the laptop did other work, and a 145 MB model.
+**What helped:**
+
+- **More ways of saying things.** 93 new phrasings raised the average over three tries. 318 new activities didn't.
+- **Copying the title.** If a title has a word you never wrote, the model writes it again and may only copy from your message. On 200 other new messages this took version 1 from 145 right to 163, and broke none. The entry still says "please check".
+- **Checkable promises.** The title, day and time must come from the message, or the app says "please check". Mistakes made of your own words can still slip through.
+
+Average right out of 450 messages we had already studied, with three random starts per kind:
+
+| Practice | Average | Each try |
+|---|---|---|
+| **New phrasings** | **403** | 409, 394, 407 |
+| New phrasings and new activities | 399 | 394, 406, 396 |
+| Old practice, same amount of training | 389 | 377, 404, 385 |
+| New activities | 388 | 399, 380, 386 |
+| Titles made of random words | 336 | 366, 321, 321 |
+
+The version 1 model scored 393. It learned from 1,000 examples in about 37 minutes on the laptop. The version 1.1 model learned from 3,200 examples on a rented graphics card (Google Colab) in about 2 minutes, and **training it on a laptop hasn't been repeated yet**.
+
+Earlier results: on 150 fresh messages, simple rules without AI got 45%, the first model 51%, and version 1 without the copying fix 79%.
 
 ## What didn't work
+
+**Self-improving family, first try: failed.** Three generations of children, nine in all, never beat their parent. Training the same model for 520 more steps on similar practice made it worse, from 254 right to 218 of 300 on a sealed exam.
+
+**Random words: failed.** Titles made of random words taught the model to copy better, but it lost its sense of what an activity is.
+
+**Speed ideas:**
 
 | Idea | Speed per step | Right, of 100 studied | Verdict |
 |---|---|---|---|
@@ -70,24 +89,25 @@ Needs Windows 10 or 11, [Git Bash](https://git-scm.com/downloads) and [uv](https
 git clone https://github.com/Arnav123-s/graftling
 cd graftling/killtest
 bash setup.sh
-bash grow.sh my-first-child --data varied
+bash grow.sh my-first-child
 ```
 
 Then double-click **Start Graftling.bat**. A page opens in your browser: paste a message, check the entry, and save it as a calendar file. Everything stays on your computer.
 
-`grow.sh` trains for 200 steps and then scores the result. Expect roughly 20 to 40 minutes on a laptop like ours. Training saves its progress and stops itself if it runs out of its time, memory or battery allowance.
+`grow.sh` uses the best recipe so far: 400 steps, then a score. From earlier runs we expect 45 to 80 minutes on a laptop like ours. For a shorter run with the version 1 recipe, add `--data varied`. Training saves its progress and stops itself if it runs out of its time, memory or battery allowance.
 
 ## Honest limits
 
 - **Not yet compared with a ready-made model and a good prompt.** That is the next big test. The simple rules were also written quickly and could be improved. If Graftling loses it, training isn't worth the effort for this job.
-- One run per result. Two repeats with different random starts are still to come.
+- The practice comparison has three random starts per kind, but only one model per version took the sealed exam. Older results are single runs.
 - All messages are made up, and the same author wrote the practice and the fresh ones. Real ones will be messier.
-- The fresh messages have now been looked at too, so the final exam will need new ones.
-- "Generations" of children and shared lessons are **ideas we plan to test**, not results.
+- Both sealed exams have now been used, so the next version needs a new one.
+- Most mistakes left are titles built from the wrong words, such as "rain" for "looks like rain but bingo is going ahead". The rest guess morning or afternoon wrongly.
+- Shared lessons helping someone else is still **an idea we plan to test**, not a result.
 
 ## Where it's going
 
-1. **Self-improving models:** grow several children from the best model, keep a real winner, repeat. It must beat the same training time spent without a family tree, or we drop the idea.
+1. **Self-improving models, second try:** let the loop change the *kind* of practice, not only repeat it. It must beat the same training without a family tree, or we drop the idea.
 2. Compare with a ready-made small model and a good prompt.
 3. Let anyone bring their own job, with 10 examples and plain questions.
 4. Test whether shared recipes save work on a second job.
