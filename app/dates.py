@@ -72,8 +72,9 @@ def read_dates(message, today, day_words):
         nonlocal repeat; o, unit = x["o"], x["u"].lower()
         if o and unit != "week": return x[0]
         repeat = "fortnightly" if o else {"day": "daily", "weekday": "weekdays", "week": "weekly", "month": "monthly", "year": "yearly"}[unit]; return ""
+    see(r"\bdaily\b(?=\s*(?:$|[,.!?]|at\b|\d))", lambda x: often({"o": None, "u": "day"}))
     see(r"(?<!\bof )\b(?:every|each) ?(?P<o>other |second |two |2 )?(?P<u>weekday|day|week|month|year)s?\b", often)
-    left = re.search(rf"\b(?:every|each) (?:{any_of(NTH)}|{any_of(COUNT)}|{NUM}|last|other)\b", text, re.I)     # "every first monday", "every three weeks": too much for us
+    left = re.search(rf"\b(?:every|each) (?:{any_of(NTH)}|{any_of(COUNT)}|{NUM}|last|other)\b", text, re.I) or repeat == "fortnightly" and re.search(r"day of (?:the|every|each) month\b", message, re.I)     # "every first monday", "every three weeks": too much for us
     # "next friday" has two readings when friday is still to come this week; "friday next week" doesn't
     first = None
     def next_week(x):
@@ -101,6 +102,6 @@ def read_dates(message, today, day_words):
         if near and said and near[0].strip().lower() in ("until", "till", "through"): date = first      # "every friday until march fifth" starts on friday
         stand_in = "" if said else "friday"; text = re.sub(r"\b(?:on|for|in) \x00", "\x00", text, flags=re.I) if said else text
         text = text.replace("\x00", stand_in, 1).replace("\x00", "")
-    unsure |= bool(left) and repeat != "monthly" or bool(date and re.search(r"\b(?:day|days|night|week|month) before\b", message, re.I))
+    unsure |= bool(left and (repeat != "monthly" or "day of" in left[0])) or bool(date and re.search(r"\b(?:day|days|night|week|month) before\b", message, re.I))
     ends = repeat and re.search(rf"\b(?:until|till|through|this week|this month|in {any_of(MONTHS)}|(?:next|for) (?:the )?(?:next )?(?:{any_of(COUNT)}|{NUM}) (?:days|weeks|months|times|{any_of(names)}s?))\b", message, re.I)   # we can't write an end date yet
     return re.sub(r"\s+", " ", text).strip(" ,"), {"date": date.isoformat() if date else "", "unsure": unsure, "repeat": repeat, "ends": bool(ends)}

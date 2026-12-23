@@ -33,6 +33,7 @@ Gardeners graft a small new shoot onto a strong root. Graftling adds a small tra
 6. **More ways of saying things** made it better: 82% to 90% on a new sealed exam. This became version 1.1.
 
 7. **Other people's words** showed two gaps that needed no training: spoken times ("two pm") and missing details.
+8. **Dates and repeats** such as "march fifth" and "every tuesday" are now read by plain code, again with no training.
 
 Each step used different test messages, so compare scores only within a step.
 
@@ -65,7 +66,16 @@ The new model fixed 40 entries and broke 16 (p = 0.002). The sealed messages use
 | Shown without a warning, of those 14 | 0 | **12** (1 wrong) |
 | Made up a missing day or time, of 102 | 101 | **9** |
 
-These are small numbers, and SLURP doesn't say what a title should be, so "right" means the day, the time, and a title containing the labelled event. It still can't read dates like "march fifth", repeat an event every week, or tell "next Saturday" from "this Saturday".
+These are small numbers, and SLURP doesn't say what a title should be, so "right" means the day, the time, and a title containing the labelled event.
+
+**Dates and repeats.** Then we tried 182 more SLURP requests, again unseen, with the code frozen first. Version 1.1 is unchanged; plain code does the reading:
+
+| | Before | Now |
+|---|---|---|
+| Clear dates right, such as "march fifth" or "the thirteenth" | 0 of 23 | **23 of 23** |
+| Clear repeats right, such as "every friday" | 0 of 11 | **10 of 11** |
+
+It missed "daily at eleven", and it quietly turned "every second friday of the month" into every two weeks. Both were fixed after this test. If a date has two fair readings, such as "next saturday" or 3/5, the app picks one and says "please check". It can't yet write an end date for a repeat, so it warns you.
 
 Average right out of 450 messages we had already studied, with three random starts per kind:
 

@@ -29,6 +29,7 @@ for m, ends in [("gym every friday until march fifth", True), ("yoga for the nex
     f = app.read_dates(m, WED, app.DAY_WORDS)[1]
     if f["ends"] != ends or not f["repeat"]: bad.append((m, f))
 want("gym friday until march fifth 6pm", "gym friday until 6pm", unsure=True)
+want("pills daily at 9am", "pills at 9am", repeat="daily"); want("club every second friday of the month 6pm", "club friday of the month 6pm", unsure=True, repeat="fortnightly")
 # not dates: left exactly as written
 for m in ("lunch with june 5pm fri", "call april at 3pm mon", "it may be 7 on friday", "gym this saturday 6pm", "7 may be better fri", "3:30 may work on friday", "fifteenth birthday party sat 7pm", "second interview thu 2pm", "remind me two days before", "support 24/7 rota mon 9am", "1/2 day off fri 9am", "gym mon or tue 6pm",
           "friday's party 8pm", "meet in march two thirty pm", "meet on the third floor fri 2pm", "gym february 30", "exam march twenty ten am", "sale one month and two days from now", "sun cream shopping sat 10am", "dinner w/ Sam fri 7ish"):
