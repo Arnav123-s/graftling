@@ -1,0 +1,13 @@
+# A fairer exam for small files: grow three more practice copies, each time hiding a different part, so every example is an exam question once.
+machine = "Linux cloud computer, 2 threads for each job, both jobs at once"
+pass_mark = "scores within 4 points of 100 of the true ones, and the first job called clearly better; written before the run"
+
+[result]                 # "true" is the score on 500 fresh messages, measured earlier
+request_types = { first_exam = "93 against 87 of 100: too close to call", longer_exam = "375 against 312 of 400: clearly better", ai_percent = 93.8, ai_true = 92.4, simple_percent = 78.0, simple_true = 78.6 }
+add_look_up_remove = { first_exam = "48 against 44 of 50: too close to call", longer_exam = "190 against 171 of 200: clearly better, luck 0.0006", ai_percent = 95.0, ai_true = 92.4, simple_percent = 85.5, simple_true = 87.2 }
+barely_trained_copy = { ai = 65, simple = 78, of = 95, verdict = "worse" }     # 4 training steps for each copy; shows the exam can say no
+passed = true
+
+[lesson]
+measured = "The same examples settled both jobs once each had a turn at being hidden."
+limits = "Costs about three times the growing time. It scores AIs grown the same way as yours, not your exact one. The practice copies share most of their examples, so the luck figure is a little too confident. Two jobs, both short messages."

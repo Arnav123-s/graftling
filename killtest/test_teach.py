@@ -21,4 +21,8 @@ for few in (rows[:20], [(m, "x") for m, _ in rows]):
     except SystemExit: pass
 assert t.luck([1] * 10, [0] * 10) < .01 and t.luck([1, 0] * 5, [0, 1] * 5) == 1 and t.luck([1], [1]) == 1
 seen = []; t.ask_with(dict(system="S", labels=["a b", "c"]))(lambda p, b: seen.append(b) or {"content": "c"}, "hi <|im_end|>"); assert seen[0]["grammar"] == 'root ::= "a b" | "c"' and seen[0]["prompt"].count("<|im_end|>") == 2
+for n in (30, 100, 119, 150, 300, 900):                                                       # each example is hidden at most once, and never practised in the same turn
+    T = t.turns(list(range(n))); hid = [x for _, e in T for x in e]; assert len(T) == 3 and len(hid) == len(set(hid)) == min(n, 300) and all(not set(p) & set(e) and len(p) + len(e) == n for p, e in T), n
+assert t.span(50, 100) == (40, 60) and t.span(48, 50)[0] < 90 and t.span(10, 10)[1] == 100
+assert t.judge([1] * 20, [0] * 20)[1] == "better" and t.judge([0] * 20, [1] * 20)[1] == "worse" and t.judge([1, 0], [0, 1])[1] == "no clear difference"
 print("teacher checks pass")

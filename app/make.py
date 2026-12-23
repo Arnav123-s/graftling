@@ -22,12 +22,24 @@ class Work:
             _, end = self.check(d); about = d["job"].strip()[:300] or "Answer the message"
             base = re.sub(r"[^a-z0-9]+", "-", d["name"].lower()).strip("-")[:30] or "helper"; name, i = base, 2
             while (BOX / name).exists(): name, i = f"{base}-{i}", i + 1                        # never touch an AI you already have
-            self.sleep(); self.dir = tempfile.TemporaryDirectory(); f = Path(self.dir.name) / ("examples" + end); f.write_text(d["text"], encoding="utf-8", newline=""); self.log = Path(self.dir.name) / "said.txt"; self.name = name
-            self.p = subprocess.Popen([sys.executable, str(HERE.parent / "killtest/teach.py"), "grow", str(f), "--name", name, "--job", about], stdout=open(self.log, "w"), stderr=subprocess.STDOUT, env={**os.environ, "PYTHONUTF8": "1"}, start_new_session=os.name != "nt")
+            t = tempfile.TemporaryDirectory(); f = Path(t.name) / ("examples" + end); f.write_text(d["text"], encoding="utf-8", newline=""); return self.start(t, name, "grow", str(f), "--name", name, "--job", about)
+    def longer(self, d):
+        """Every example gets a turn at being hidden. The AI itself is not changed."""
+        with self.lock:
+            if self.growing(): sys.exit("Another AI is still growing. Please wait for it to finish.")
+            name = d["name"]
+            if not re.fullmatch(r"[\w-]{1,40}", name) or not (BOX / name / "helper.json").is_file(): sys.exit("That AI isn't here any more.")
+            return self.start(tempfile.TemporaryDirectory(), name, "check", name)
+    def start(self, folder, name, *what):
+            self.sleep(); self.dir, self.name, self.what, self.log = folder, name, what[0], Path(folder.name) / "said.txt"
+            self.p = subprocess.Popen([sys.executable, str(HERE.parent / "killtest/teach.py"), *what], stdout=open(self.log, "w"), stderr=subprocess.STDOUT, env={**os.environ, "PYTHONUTF8": "1"}, start_new_session=os.name != "nt")
             return dict(name=name)
     def status(self):
         if not self.p: return dict(state="idle")
         code = self.p.poll(); box = BOX / self.name
+        if code is None and self.what == "check":
+            now = 1 + len(list(box.glob("check-*.json"))); at = box / f"check-{now}/train.log"; steps = re.findall(r"^step (\d+)/", at.read_text(encoding="utf-8", errors="replace"), re.M) if at.is_file() else []
+            return dict(state="growing", name=self.name, stage="check", exam=min(now, 3), step=int(steps[-1]) if steps else 0, of=150)
         if code is None:
             try: steps = re.findall(r"^step (\d+)/", (box / "train.log").read_text(encoding="utf-8", errors="replace"), re.M)
             except OSError: steps = []
@@ -37,7 +49,7 @@ class Work:
         return dict(state="done", **self.card(self.name))
     def card(self, name):
         h = json.loads((BOX / name / "helper.json").read_text(encoding="utf-8")); wrong = [x for x in json.loads((BOX / name / "exam-answers.json").read_text(encoding="utf-8")) if teach.same(x["said"]) != teach.same(x["want"])]
-        return {k: h[k] for k in ("name", "kind", "labels", "exam", "ai_right", "simple_right", "verdict", "grow_minutes")} | dict(wrong=wrong[:5])
+        return {k: h[k] for k in ("name", "kind", "labels", "exam", "ai_right", "simple_right", "verdict", "grow_minutes")} | dict(wrong=wrong[:5], checked=h.get("checked"), range=teach.span(*[(h.get("checked") or h)[k] for k in ("ai_right", "exam")]))
     def list(self): return [self.card(f.parent.name) for f in sorted(BOX.glob("*/helper.json"), key=lambda f: -f.stat().st_mtime)]
     def ask(self, d):
         with self.lock:
@@ -59,7 +71,7 @@ class Work:
             else: os.killpg(self.p.pid, signal.SIGTERM)
 
 def serve(port=0):
-    work = Work(); GET = {"/status": work.status, "/list": work.list}; POST = {"/look": work.look, "/grow": work.grow, "/ask": work.ask}
+    work = Work(); GET = {"/status": work.status, "/list": work.list}; POST = {"/look": work.look, "/grow": work.grow, "/check": work.longer, "/ask": work.ask}
     class Page(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_): pass                     # never write messages to a log
         def send(self, code, body, kind="application/json"):
