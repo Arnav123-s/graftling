@@ -1,8 +1,9 @@
 """Use a grown child in your browser. Everything stays on this computer. Needs only Python and llama.cpp."""
 import argparse, datetime as dt, http.server, json, os, re, socket, subprocess, sys, threading, time, urllib.request, webbrowser
 from pathlib import Path
-HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent / "killtest"))
+HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE), str(HERE.parent / "killtest")]
 import task
+from dates import read_dates
 WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 DAY_WORDS = {w: d for d, ws in task.DAYS.items() for w in ws} | {"tonight": "today", "2day": "today", "tmw": "tomorrow", "2moro": "tomorrow", "thur": "thursday", "weds": "wednesday"}
@@ -72,10 +73,14 @@ def title_rules(message):
 
 def answer(message, ask, today):
     """Ask once. If the title has a word the message never used, write only the title again, copying from the message. It stays marked "please check"."""
-    message = digits(message); first = {"prompt": prompt(message), "temperature": 0, "n_predict": 64, "stop": ["<|im_end|>"]}; r = check(message, ask("/completion", first)["content"], today)
+    message, found = read_dates(message, today, DAY_WORDS); message = digits(message); first = {"prompt": prompt(message), "temperature": 0, "n_predict": 64, "stop": ["<|im_end|>"]}; r = check(message, ask("/completion", first)["content"], today)
     if "title" in r["doubts"] and title_rules(message):
         again = ask("/completion", {**first, "prompt": first["prompt"] + '{"title": "', "n_predict": 48, "grammar": title_rules(message)})["content"].split('"')[0].strip()
         if again: r["title"] = again
+    r["repeat"] = found["repeat"] if found else ""
+    if found and found["date"]: r["date"] = found["date"]
+    if found and found["unsure"] and "day" not in r["doubts"]: r["doubts"].append("day")
+    if found and found["ends"]: r["doubts"].append("repeat")
     return r
 
 def free_port():
