@@ -1,0 +1,23 @@
+# The same old activities, but half the practice messages use 93 new ways of saying things (killtest/everyday.py).
+job = "calendar"
+command = "python train.py --model MODEL --data phrases --n 3200 --epochs 1 --lr 1e-3 --seed 1 --out OUT"
+steps = 400
+trained_on = "one Colab L4 machine, about 2 minutes. Not yet repeated on a laptop"
+judged_on = "ordinary Windows laptop, through the app's own code with the copying fix"
+
+[sealed_exam]            # exam2, 300 new messages, opened once on 22 Dec 2026, now used up
+version_1 = 246
+this = 270               # gained 40, lost 16, p = 0.002
+wrong_without_a_warning = { version_1 = "41 of 279 shown", this = "19 of 289 shown" }
+
+[three_starts]           # right of 450 studied messages
+phrasings = [409, 394, 407]
+real_activities = [399, 380, 386]
+both = [394, 406, 396]
+old_practice_same_training = [377, 404, 385]
+version_1 = 393
+
+[lesson]
+measured = "New ways of saying things helped. 318 new activities alone did not, and adding them to the phrasings did not help further."
+likely_reason = "Finding the title depends on recognising the words around it. More phrasings teach exactly that."
+limits = "Made-up messages only, all written by the same author. One of three models was judged in the sealed exam."
