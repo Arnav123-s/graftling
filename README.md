@@ -23,6 +23,17 @@ Gardeners graft a small new shoot onto a strong root. Graftling adds a small tra
 | Your own job from your own examples | Planned |
 | Skills that join together | Planned |
 
+## The story so far
+
+1. **Can a laptop train a small AI?** Yes, in about an hour the first time. But it got only 51% of new messages right.
+2. **More varied practice** took that to 79%. This became version 1.
+3. **Can it improve by itself?** We let models have "children" for three generations. None beat the parent, so the first try failed.
+4. **Copying the title from the message** fixed many mistakes with no training at all.
+5. **Random words** in practice made the model worse.
+6. **More ways of saying things** made it better: 82% to 90% on a new sealed exam. This became version 1.1.
+
+Each step used different test messages, so compare scores only within a step.
+
 ## What works so far
 
 **The job:** turn a messy message into a calendar entry.
