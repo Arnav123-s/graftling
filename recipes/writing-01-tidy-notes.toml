@@ -1,0 +1,23 @@
+# The first writing job: turn a request into a tidy note, such as "event: party; date: thursday". No list to choose from.
+job = "writing"
+start = "SmolLM2-135M-Instruct"
+machine = "Linux cloud computer"
+pass_mark = "at least 60% of whole notes exactly right on 500 fresh messages, and better than a larger ready-made model; written before the first run"
+
+[first_try]              # 300 examples, 150 steps, 3.6 minutes, 2 threads
+whole_note_right = "272 of 500"
+details_right = "622 of 874"
+larger_ready_made_model = "126 of 500"    # Qwen3-0.6B shown 32 examples, its best of 4, 16 and 32
+simple_method = "59 of 500"
+passed = false           # beat the larger model, missed 60%
+
+[second_try]             # 900 examples, 340 steps, 5.6 minutes, 4 threads; a new set of 500 messages, same 60% mark
+whole_note_right = "330 of 500"
+details_right = "687 of 851"
+first_try_on_the_same_messages = "265 of 500"
+passed = true            # the 60% mark only; the larger model was not run on this set
+
+[lesson]
+measured = "Three times the examples, with practice to match, took whole notes right from 53% to 66%."
+mistakes = "It misses details, gives them the wrong name, or drops small words such as 'this'. It got stuck repeating itself in 3 of 500, then 1 of 500."
+limits = "One writing job. More examples and more steps were changed together, so we can't say which helped. The answers were made from SLURP's labels (CC BY 4.0), which are untidy in places, so 100% isn't possible. The teacher now scales practice by itself (339 steps for 900 examples); that exact setting hasn't been scored."

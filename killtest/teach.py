@@ -89,6 +89,9 @@ def span(right, of):
     return max(0, round(100 * (mid - half))), min(100, round(100 * (mid + half)))
 def judge(ai, base):
     p = luck(ai, base); return p, "better" if sum(ai) > sum(base) and p < .05 else "worse" if sum(ai) < sum(base) and p < .05 else "no clear difference"
+def steps_for(n):
+    """How long to practise: about three times through the examples, but never very short or very long."""
+    return max(150, min(400, 3 * -(-n // 8)))
 def raise_one(box, q, practice, about, a):
     """Train, merge and shrink one small AI into the file q. -> minutes, steps"""
     (box / "practice.json").write_text(json.dumps([{"system": about, "message": m, "reply": x} for m, x in practice]), encoding="utf-8")
@@ -133,7 +136,7 @@ def grow(a):
     for n, t in ((job["blank"], "had an empty part"), (job["repeated"], "repeated an earlier message"), (len(job["clash"]), "had two different answers for the same message"), (len(job["rare"]), "answer(s) had fewer than 4 examples: " + ", ".join(job["rare"]))):
         if n: print(f"  Left out: {n} {t}")
     for m in job["clash"][:3]: print("    please decide on one answer for:", m)
-    box.mkdir(parents=True); print("Growing. This can take a while, and you can keep using your computer...", flush=True)
+    a.steps = a.steps or steps_for(len(P)); box.mkdir(parents=True); print("Growing. This can take a while, and you can keep using your computer...", flush=True)
     q = box / "helper.gguf"; mins, total = raise_one(box, q, P, about, a)
     h = dict(name=a.name, kind=job["kind"], labels=job["labels"], system=about); go, easy = ask_with(h), simple(job); common = collections.Counter(x for _, x in P).most_common(1)[0][0]
     with Brain(q, a.threads) as call: said = [go(call, m) for m, _ in E]
@@ -155,8 +158,9 @@ def ask(a):
     with Brain(f.with_name("helper.gguf"), 2) as call: said = ask_with(h)(call, a.message)
     print(said)
     if h["kind"] == "sort" and same(second_look(f.with_name("practice.json"))(a.message)) != same(said): print("(please check: the simple method gives a different answer)")
+    if h["kind"] == "write": print("(please check: small AIs often miss or mix up a detail when they write)")
     print(f"(it got {h['ai_right']} of {h['exam']} exam messages right)")
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); s = p.add_subparsers(dest="do", required=True); g = s.add_parser("grow"); g.add_argument("file"); g.add_argument("--name", required=True); g.add_argument("--job", required=True)
-    g.add_argument("--steps", type=int, default=150); g.add_argument("--threads", type=int, default=2); g.add_argument("--lr", type=float, default=1e-3); c = s.add_parser("check"); c.add_argument("name"); c.add_argument("--threads", type=int, default=2); q = s.add_parser("ask"); q.add_argument("name"); q.add_argument("message"); a = p.parse_args(); {"grow": grow, "ask": ask, "check": check}[a.do](a)
+    g.add_argument("--steps", type=int); g.add_argument("--threads", type=int, default=2); g.add_argument("--lr", type=float, default=1e-3); c = s.add_parser("check"); c.add_argument("name"); c.add_argument("--threads", type=int, default=2); q = s.add_parser("ask"); q.add_argument("name"); q.add_argument("message"); a = p.parse_args(); {"grow": grow, "ask": ask, "check": check}[a.do](a)

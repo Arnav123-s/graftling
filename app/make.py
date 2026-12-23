@@ -15,7 +15,7 @@ class Work:
         if end not in (".csv", ".tsv", ".json", ".jsonl"): sys.exit("Please use a .csv file. In Excel or Google Sheets, choose Save as or Download, then CSV.")
         with tempfile.TemporaryDirectory() as t: f = Path(t) / ("examples" + end); f.write_text(d["text"], encoding="utf-8", newline=""); return teach.prepare(teach.read(f)), end
     def look(self, d):
-        j, _ = self.check(d); return dict(kind=j["kind"], labels=j["labels"], practice=len(j["practice"]), exam=len(j["exam"]), blank=j["blank"], repeated=j["repeated"], clash=j["clash"][:5], clashes=len(j["clash"]), rare=j["rare"], sample=j["practice"][:3])
+        j, _ = self.check(d); return dict(kind=j["kind"], labels=j["labels"], practice=len(j["practice"]), exam=len(j["exam"]), blank=j["blank"], repeated=j["repeated"], clash=j["clash"][:5], clashes=len(j["clash"]), rare=j["rare"], minutes=max(3, round(teach.steps_for(len(j["practice"])) * 1.9 / 60)), sample=j["practice"][:3])
     def grow(self, d):
         with self.lock:
             if self.growing(): sys.exit("Another AI is still growing. Please wait for it to finish.")
@@ -38,13 +38,13 @@ class Work:
         if not self.p: return dict(state="idle")
         code = self.p.poll(); box = BOX / self.name
         if code is None and self.what == "check":
-            now = 1 + len(list(box.glob("check-*.json"))); at = box / f"check-{now}/train.log"; steps = re.findall(r"^step (\d+)/", at.read_text(encoding="utf-8", errors="replace"), re.M) if at.is_file() else []
-            return dict(state="growing", name=self.name, stage="check", exam=min(now, 3), step=int(steps[-1]) if steps else 0, of=150)
+            now = 1 + len(list(box.glob("check-*.json"))); at = box / f"check-{now}/train.log"; steps = re.findall(r"^step (\d+)/(\d+)", at.read_text(encoding="utf-8", errors="replace"), re.M) if at.is_file() else []
+            return dict(state="growing", name=self.name, stage="check", exam=min(now, 3), step=int(steps[-1][0]) if steps else 0, of=int(steps[-1][1]) if steps else 150)
         if code is None:
-            try: steps = re.findall(r"^step (\d+)/", (box / "train.log").read_text(encoding="utf-8", errors="replace"), re.M)
+            try: steps = re.findall(r"^step (\d+)/(\d+)", (box / "train.log").read_text(encoding="utf-8", errors="replace"), re.M)
             except OSError: steps = []
             stage = "exam" if (box / "helper.gguf").exists() else "finishing" if (box / "merge.log").exists() else "practising"
-            return dict(state="growing", name=self.name, stage=stage, step=int(steps[-1]) if steps else 0, of=150)
+            return dict(state="growing", name=self.name, stage=stage, step=int(steps[-1][0]) if steps else 0, of=int(steps[-1][1]) if steps else 150)
         if code or not (box / "helper.json").exists(): return dict(state="failed", why=(self.log.read_text(encoding="utf-8", errors="replace").strip().splitlines() or ["No reason was given."])[-1][:300] + f" The details are in {box}.")
         return dict(state="done", **self.card(self.name))
     def card(self, name):

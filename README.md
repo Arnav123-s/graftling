@@ -20,7 +20,7 @@ Gardeners graft a small new shoot onto a strong root. Graftling adds a small tra
 | A simple page to use it | First version |
 | Recipes, including failures | Started; nobody else has reproduced one yet |
 | Models that keep improving by themselves | First try failed; the loop correctly kept the old model |
-| Your own job from your own examples | First version, with a page. Works for two sorting jobs |
+| Your own job from your own examples | First version, with a page. Works for two sorting jobs; writing needs more examples and checking |
 | Skills that join together | Planned |
 
 ## The story so far
@@ -73,7 +73,18 @@ On Windows, use `~/.graftling/env/Scripts/python.exe`. The teacher cleans your e
 
 The longer exam came within 3 points of the true score each time. When we tried it with barely trained copies, it said the AI was worse, as it should.
 
-If the two methods disagree, it says "please check". For the first job's last 500, that caught 24 of the 34 mistakes. Both jobs have short, similar messages from SLURP, so yours may score lower. Jobs where the AI writes its own answer are allowed but **not tested yet**.
+If the two methods disagree, it says "please check". For the first job's last 500, that caught 24 of the 34 mistakes. Both jobs have short, similar messages from SLURP, so yours may score lower.
+
+**Writing its own answer is harder.** We tried turning requests into tidy notes: "reschedule the party to thursday" becomes "event: party; date: thursday". The pass mark was 60% of whole notes exactly right, on 500 fresh messages each time:
+
+| | Whole note exactly right |
+|---|---|
+| 300 practice examples | 272 of 500: **missed the pass mark** |
+| Larger ready-made AI, shown 32 examples, same messages | 126 of 500 |
+| **900 practice examples**, new messages | **330 of 500: passed** |
+| The 300-example AI on those new messages | 265 of 500 |
+
+So bring many examples for a writing job, and always check what it writes. It can miss a detail or give it the wrong name. Practice now gets longer by itself when you bring more examples.
 
 ## Why not just use a bigger ready-made AI?
 
