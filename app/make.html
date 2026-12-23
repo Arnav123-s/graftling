@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:15px}td,th{t
 <button id="grow">Grow my AI</button></section>
 <section id="growing" hidden><h2 id="stage" role="status">Practising</h2><progress id="bar" max="100" value="0"></progress><p>This took about 5 minutes in our test, and longer messages take longer. You can keep using your computer. Keep the Graftling window open.</p></section>
 <section id="done" hidden><h2 id="title"></h2><p class="big" id="score"></p><p id="verdict"></p><div id="wrongbox"><label>Some it got wrong</label><table id="wrong"></table></div>
-<form id="q"><label for="m">Try it</label><textarea id="m" maxlength="1000" required></textarea><button id="go">Ask</button></form><p class="big" id="answer" role="status"></p><p id="sure"></p></section>
+<form id="q"><label for="m">Try it</label><textarea id="m" maxlength="1000" required></textarea><button id="go">Ask</button></form><p class="big" id="answer" role="status" style="margin-top:18px"></p><p id="sure"></p></section>
 <section id="mine" hidden><h2>Your AIs</h2><div id="list"></div></section></main>
 <script>
 const $=i=>document.getElementById(i),show=(i,on=true)=>$(i).hidden=!on;let F=null,now=null;

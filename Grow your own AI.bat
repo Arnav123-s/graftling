@@ -6,6 +6,6 @@ if not exist "%GRAFTLING_HOME%\env\Scripts\python.exe" (
   pause
   exit /b 1
 )
-echo Starting your model, this takes a few seconds...
+echo Starting...
 "%GRAFTLING_HOME%\env\Scripts\python.exe" "%~dp0app\make.py" %*
 if errorlevel 1 pause

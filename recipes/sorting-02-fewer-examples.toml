@@ -1,0 +1,20 @@
+# The second new job, grown entirely through the page in a browser: does a calendar request add, look up or remove something?
+job = "sorting"
+start = "SmolLM2-135M-Instruct"
+machine = "Linux cloud computer, 2 threads"
+
+[practice]
+examples = 150
+steps = 150
+lr = 0.001
+grow_minutes = 3.9       # other tests were running on the same computer
+
+[result]
+exam_of_50 = { small_ai = 48, simple_method = 44, luck = 0.29, passed = false }
+fresh_500 = { small_ai = 462, simple_method = 436, fixes = 49, breaks = 23, luck = 0.003, passed = true }     # planned before the AI had finished growing
+right_when_both_agree = "413 of 424"
+
+[lesson]
+measured = "Half as many examples still beat the simple method, by less: 26 more right of 500, against 69 and 81 for the first job."
+pattern = "Twice now, the exam taken from the person's own file was too small to prove a real lead."
+limits = "Short, similar messages from SLURP's practice part (CC BY 4.0). Fewer answers to choose from, so the two jobs can't be compared directly."
