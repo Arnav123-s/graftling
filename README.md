@@ -106,7 +106,7 @@ Every experiment becomes a small text file in [`recipes/`](recipes): the setting
 
 ## Try it
 
-Needs Windows 10 or 11 with [Git Bash](https://git-scm.com/downloads), or 64-bit Linux (new, not fully tested yet), and [uv](https://docs.astral.sh/uv/). It downloads about 0.6 GB into one folder, `.graftling` in your home folder. Delete that folder to uninstall.
+Needs Windows 10 or 11 with [Git Bash](https://git-scm.com/downloads), or 64-bit Linux, and [uv](https://docs.astral.sh/uv/). It downloads about 0.6 GB into one folder, `.graftling` in your home folder. On Linux the folder then takes about 1.5 GB of disk. Delete it to uninstall.
 
 ```bash
 git clone https://github.com/Arnav123-s/graftling
@@ -126,6 +126,8 @@ Then double-click **Start Graftling.bat**, or on Linux run `~/.graftling/env/bin
 | Faster, but the computer may feel slow | `FAST=1 bash grow.sh my-first-child` | about 45 to 80 minutes, estimated from earlier runs |
 | Shorter, with the older version 1 recipe | `bash grow.sh my-first-child --data varied` | about half as many steps |
 | Cloud computer, such as Google Colab | Optional and never needed. `train.py` uses an NVIDIA graphics card if it finds one, but there is no ready-made Colab page yet | about 2 minutes of training for us |
+
+**On Linux:** we ran the setup, the tests, the app and a 6-step practice run of growing from start to end, on one cloud computer. That short run used 3.4 GB of memory. A full run on Linux hasn't been tried yet.
 
 ## Honest limits
 
