@@ -80,6 +80,15 @@ A 135-million-parameter model that runs on a laptop with 16 GB of memory and no 
 
 The new model fixed 40 entries and broke 16 (p = 0.002). The sealed messages use wording, names and activities that no model had practised on. They are still made up, so real messages may score lower.
 
+**Is training worth it?** We gave the same starting model, untrained, up to 64 good examples to copy. Its best try used 16. On the same 300 messages, all run on one Linux computer:
+
+| | Right | Wrong without a warning |
+|---|---|---|
+| Untrained, shown 16 examples | 103 | 58 |
+| **Trained (version 1.1)** | **272** | **18** |
+
+Simple rules without AI got 83. A **larger** ready-made model hasn't been tried, and may do much better than 103.
+
 **What helped:**
 
 - **More ways of saying things.** 93 new phrasings raised the average over three tries. 318 new activities didn't.
@@ -169,7 +178,7 @@ Then double-click **Start Graftling.bat**, or on Linux run `~/.graftling/env/bin
 
 ## Honest limits
 
-- **Not yet compared with a ready-made model and a good prompt.** That is the next big test. The simple rules were also written quickly and could be improved. If Graftling loses it, training isn't worth the effort for this job.
+- **Not yet compared with a larger ready-made model and a good prompt.** Training clearly beat prompting for our own tiny model, but if a larger model that still runs well on a laptop wins, training isn't worth the effort for this job. The simple rules were also written quickly and could be improved.
 - The practice comparison has three random starts per kind, but only one model per version took the sealed exam. Older results are single runs.
 - The exam messages are made up, and the same author wrote the practice and the fresh ones. The SLURP requests were spoken to an assistant, so neither set is quite like messages between friends.
 - Both sealed exams have now been used, so the next version needs a new one.
@@ -179,7 +188,7 @@ Then double-click **Start Graftling.bat**, or on Linux run `~/.graftling/env/bin
 ## Where it's going
 
 1. **Self-improving models, second try:** let the loop change the *kind* of practice, not only repeat it. It must beat the same training without a family tree, or we drop the idea.
-2. Compare with a ready-made small model and a good prompt.
+2. Compare with a larger ready-made small model and a good prompt.
 3. Bring your own job with fewer examples: about 10, and plain questions.
 4. Test whether shared recipes save work on a second job.
 5. Use [MLflow](https://github.com/mlflow/mlflow) and Databricks Free Edition to keep the family tree and compare recipes. Graftling will always work without them.
