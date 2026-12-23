@@ -49,6 +49,7 @@ If you prefer typed commands, from the `killtest` folder:
 ```bash
 ~/.graftling/env/bin/python teach.py grow my-examples.csv --name my-helper --job "Sort my messages by what they are about"
 ~/.graftling/env/bin/python teach.py ask my-helper "a new message"
+~/.graftling/env/bin/python teach.py check my-helper      # the longer exam
 ```
 
 On Windows, use `~/.graftling/env/Scripts/python.exe`. The teacher cleans your examples, hides some as an exam, grows a small AI on the rest, and compares it with a simple method that needs no AI. **If the small AI isn't clearly better, it tells you.** Your file and your AI stay on your computer.
@@ -62,6 +63,15 @@ On Windows, use `~/.graftling/env/Scripts/python.exe`. The teacher cleans your e
 | More fresh requests | **466 of 500** | 385 of 500 | Passed |
 
 **Second new job:** does a calendar request add, look up or remove something? Half as many examples (150), grown through the page in about 4 minutes. Its own exam was too small to settle it (48 of 50, against 44), but on 500 fresh requests it got **462, against 436**.
+
+**Too few examples for a clear answer?** Press **Check it properly**. It grows three more practice copies and hides a different part of your file each time, so every example becomes an exam question once. It takes about three times as long as growing did, and your own AI isn't changed.
+
+| | First exam | Longer exam | True score, from 500 fresh messages |
+|---|---|---|---|
+| First job: small AI, simple method | 93, 87 of 100 (too close to call) | **375, 312 of 400** (clearly better) | 92%, 79% |
+| Second job: small AI, simple method | 48, 44 of 50 (too close to call) | **190, 171 of 200** (clearly better) | 92%, 87% |
+
+The longer exam came within 3 points of the true score each time. When we tried it with barely trained copies, it said the AI was worse, as it should.
 
 If the two methods disagree, it says "please check". For the first job's last 500, that caught 24 of the 34 mistakes. Both jobs have short, similar messages from SLURP, so yours may score lower. Jobs where the AI writes its own answer are allowed but **not tested yet**.
 
