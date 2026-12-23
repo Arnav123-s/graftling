@@ -65,6 +65,18 @@ On Windows, use `~/.graftling/env/Scripts/python.exe`. The teacher cleans your e
 
 If the two methods disagree, it says "please check". For the first job's last 500, that caught 24 of the 34 mistakes. Both jobs have short, similar messages from SLURP, so yours may score lower. Jobs where the AI writes its own answer are allowed but **not tested yet**.
 
+## Why not just use a bigger ready-made AI?
+
+We tried one: Qwen3-0.6B, over four times the size of ours (639 MB against 145 MB). It got no training, only good examples to copy, and we picked the number of examples that suited it best.
+
+| Messages | Our small trained AI | Larger ready-made AI |
+|---|---|---|
+| Calendar exam | **272 of 300** | 214 |
+| Sorting requests into 8 types | **462 of 500** | 400 |
+| Add, look up or remove | **462 of 500** | 407 |
+
+All three gaps are far too big to be luck. The larger one was slightly better at calendar titles (283 against 278). We tried only this one model, without its slower "thinking" mode; bigger ones may win.
+
 ## What works so far
 
 **The job:** turn a messy message into a calendar entry.
@@ -87,7 +99,7 @@ The new model fixed 40 entries and broke 16 (p = 0.002). The sealed messages use
 | Untrained, shown 16 examples | 103 | 58 |
 | **Trained (version 1.1)** | **272** | **18** |
 
-Simple rules without AI got 83. A **larger** ready-made model hasn't been tried, and may do much better than 103.
+Simple rules without AI got 83. A larger ready-made model did better than 103, but still lost: see below.
 
 **What helped:**
 
@@ -178,7 +190,7 @@ Then double-click **Start Graftling.bat**, or on Linux run `~/.graftling/env/bin
 
 ## Honest limits
 
-- **Not yet compared with a larger ready-made model and a good prompt.** Training clearly beat prompting for our own tiny model, but if a larger model that still runs well on a laptop wins, training isn't worth the effort for this job. The simple rules were also written quickly and could be improved.
+- **Compared with only one larger ready-made model** (Qwen3-0.6B). A model of 1 to 2 GB can still run on many laptops and hasn't been tried. The simple rules were also written quickly and could be improved.
 - The practice comparison has three random starts per kind, but only one model per version took the sealed exam. Older results are single runs.
 - The exam messages are made up, and the same author wrote the practice and the fresh ones. The SLURP requests were spoken to an assistant, so neither set is quite like messages between friends.
 - Both sealed exams have now been used, so the next version needs a new one.
@@ -188,7 +200,7 @@ Then double-click **Start Graftling.bat**, or on Linux run `~/.graftling/env/bin
 ## Where it's going
 
 1. **Self-improving models, second try:** let the loop change the *kind* of practice, not only repeat it. It must beat the same training without a family tree, or we drop the idea.
-2. Compare with a larger ready-made small model and a good prompt.
+2. Test whether starting from a larger model gives a better small AI, and what it costs in time and memory.
 3. Bring your own job with fewer examples: about 10, and plain questions.
 4. Test whether shared recipes save work on a second job.
 5. Use [MLflow](https://github.com/mlflow/mlflow) and Databricks Free Edition to keep the family tree and compare recipes. Graftling will always work without them.
