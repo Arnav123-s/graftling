@@ -10,7 +10,7 @@
 
 Gardeners graft a small new shoot onto a strong root. Graftling adds a small trained piece to an existing open model in the same way.
 
-> **This is an early experiment:** one job and one laptop. Today steps 2 to 4 work for one built-in job, making calendar entries. Please don't rely on it for anything important.
+> **This is an early experiment:** one job and one laptop. It has two jobs so far: making calendar entries, and a first try at growing an AI from your own file. Please don't rely on it for anything important.
 
 **The goal:** nobody should need a powerful computer, a big budget or AI knowledge to have a good AI for the things they do every day. **Your device doesn't grow. The shared knowledge does.**
 
@@ -20,7 +20,7 @@ Gardeners graft a small new shoot onto a strong root. Graftling adds a small tra
 | A simple page to use it | First version |
 | Recipes, including failures | Started; nobody else has reproduced one yet |
 | Models that keep improving by themselves | First try failed; the loop correctly kept the old model |
-| Your own job from your own examples | Planned |
+| Your own job from your own examples | First version, with a page. Works for two sorting jobs |
 | Skills that join together | Planned |
 
 ## The story so far
@@ -33,9 +33,37 @@ Gardeners graft a small new shoot onto a strong root. Graftling adds a small tra
 6. **More ways of saying things** made it better: 82% to 90% on a new sealed exam. This became version 1.1.
 
 7. **Other people's words** showed two gaps that needed no training: spoken times ("two pm") and missing details.
-8. **Dates and repeats** such as "march fifth" and "every tuesday" are now read by plain code, again with no training.
+8. **A new job from a file of examples** worked for the first time: 928 of 1,000 fresh requests sorted correctly.
+9. **Dates and repeats** such as "march fifth" and "every tuesday" are now read by plain code, again with no training.
 
 Each step used different test messages, so compare scores only within a step.
+
+## Your own job, from your own file
+
+Make a file with two columns, the message and the right answer. A few hundred lines is good; 40 is the minimum. In Excel or Google Sheets, save it as CSV. Set up first (see "Try it"), then double-click **Grow your own AI.bat**, or on Linux run `~/.graftling/env/bin/python app/make.py`.
+
+A page opens. Drop in your file, check what it understood, say what the job is, and press **Grow my AI**. Then you see its score and can try it. We ran the page from start to end on Linux; **the page and the teacher haven't been run on Windows yet**.
+
+If you prefer typed commands, from the `killtest` folder:
+
+```bash
+~/.graftling/env/bin/python teach.py grow my-examples.csv --name my-helper --job "Sort my messages by what they are about"
+~/.graftling/env/bin/python teach.py ask my-helper "a new message"
+```
+
+On Windows, use `~/.graftling/env/Scripts/python.exe`. The teacher cleans your examples, hides some as an exam, grows a small AI on the rest, and compares it with a simple method that needs no AI. **If the small AI isn't clearly better, it tells you.** Your file and your AI stay on your computer.
+
+**First new job:** sorting requests into 8 types, such as email, weather and travel. It practised on 300 examples for about 5 minutes on 2 processor threads.
+
+| Messages it had never seen | Small AI | Simple method | |
+|---|---|---|---|
+| Its own hidden exam | 93 of 100 | 87 of 100 | **Missed the pass mark**: could be luck |
+| Fresh requests | **462 of 500** | 393 of 500 | Passed |
+| More fresh requests | **466 of 500** | 385 of 500 | Passed |
+
+**Second new job:** does a calendar request add, look up or remove something? Half as many examples (150), grown through the page in about 4 minutes. Its own exam was too small to settle it (48 of 50, against 44), but on 500 fresh requests it got **462, against 436**.
+
+If the two methods disagree, it says "please check". For the first job's last 500, that caught 24 of the 34 mistakes. Both jobs have short, similar messages from SLURP, so yours may score lower. Jobs where the AI writes its own answer are allowed but **not tested yet**.
 
 ## What works so far
 
@@ -152,7 +180,7 @@ Then double-click **Start Graftling.bat**, or on Linux run `~/.graftling/env/bin
 
 1. **Self-improving models, second try:** let the loop change the *kind* of practice, not only repeat it. It must beat the same training without a family tree, or we drop the idea.
 2. Compare with a ready-made small model and a good prompt.
-3. Let anyone bring their own job, with 10 examples and plain questions.
+3. Bring your own job with fewer examples: about 10, and plain questions.
 4. Test whether shared recipes save work on a second job.
 5. Use [MLflow](https://github.com/mlflow/mlflow) and Databricks Free Edition to keep the family tree and compare recipes. Graftling will always work without them.
 
