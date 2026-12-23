@@ -117,7 +117,14 @@ bash grow.sh my-first-child
 
 Then double-click **Start Graftling.bat**. A page opens in your browser: paste a message, check the entry, and save it as a calendar file. Everything stays on your computer.
 
-`grow.sh` uses the best recipe so far: 400 steps, then a score. From earlier runs we expect 45 to 80 minutes on a laptop like ours. For a shorter run with the version 1 recipe, add `--data varied`. Training saves its progress and stops itself if it runs out of its time, memory or battery allowance.
+**Growing is gentle by default.** It uses 2 processor threads at the lowest priority and about 2.6 GB of memory, so you can keep using your computer. It won't start if memory is too low, it saves its progress if it reaches its time, memory or battery limit, and it removes its own large temporary files.
+
+| Your choice | How | Expected time |
+|---|---|---|
+| **Gentle** (default) | `bash grow.sh my-first-child` | about 80 to 90 minutes on our laptop, estimated from a short run |
+| Faster, but the computer may feel slow | `FAST=1 bash grow.sh my-first-child` | about 45 to 80 minutes, estimated from earlier runs |
+| Shorter, with the older version 1 recipe | `bash grow.sh my-first-child --data varied` | about half as many steps |
+| Cloud computer, such as Google Colab | Optional and never needed. `train.py` uses an NVIDIA graphics card if it finds one, but there is no ready-made Colab page yet | about 2 minutes of training for us |
 
 ## Honest limits
 

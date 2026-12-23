@@ -1,5 +1,5 @@
 """Train small add-on layers (LoRA) on this PC. Stops itself at the step, time or memory limit."""
-import argparse, json, random, time, psutil, torch
+import argparse, json, os, random, time, psutil, torch
 from pathlib import Path
 from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -11,11 +11,13 @@ p.add_argument("--lr", type=float, default=1e-3); p.add_argument("--rank", type=
 p.add_argument("--threads", type=int, default=6); p.add_argument("--warm", type=int, default=5)
 p.add_argument("--save-at", type=int, nargs="*", default=[]); p.add_argument("--max-steps", type=int); p.add_argument("--max-seconds", type=float, default=3 * 3600); p.add_argument("--max-gb", type=float, default=8)
 a = p.parse_args()
-me = psutil.Process(); me.nice(getattr(psutil, "BELOW_NORMAL_PRIORITY_CLASS", 5)); dev = "cuda" if torch.cuda.is_available() else "cpu"
+me = psutil.Process(); gentle = bool(os.environ.get("GRAFTLING_GENTLE")); me.nice(getattr(psutil, "IDLE_PRIORITY_CLASS" if gentle else "BELOW_NORMAL_PRIORITY_CLASS", 19 if gentle else 5)); dev = "cuda" if torch.cuda.is_available() else "cpu"
 def peak(): m = me.memory_info(); return getattr(m, "peak_wset", m.rss)
 def battery():
     try: return psutil.sensors_battery()
     except (AttributeError, OSError): return None          # a computer without a battery
+free = psutil.virtual_memory().available / 1e9; need = float(os.environ.get("GRAFTLING_NEED_GB", 3))
+if gentle and free < need: raise SystemExit(f"Not started: only {free:.1f} GB of memory is free, and growing gently needs about {need:g} GB. Close some programs and try again.")
 torch.set_num_threads(a.threads); torch.manual_seed(a.seed); t0 = time.time()
 tok = AutoTokenizer.from_pretrained(a.model)
 model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float32)
@@ -68,7 +70,7 @@ while step < stop:
     if why != "finished": break
 s = sorted(times[a.warm:]) or times; mean = sum(s) / len(s)
 rec = dict(kind="train", device=dev, start=Path(a.start).parent.name if a.start else None, data=a.data, short=a.short, fmt=a.fmt, when=time.strftime("%F %T"), why=why, steps=step, total_steps=total, batch=a.batch, n=a.n, epochs=a.epochs, seed=a.seed, lr=a.lr, rank=a.rank,
-    threads=a.threads, mean_tokens=round(sum(len(x) for x, _ in data) / len(data), 1), sec_per_step=round(mean, 3), slowest_tenth=round(s[int(.9 * len(s))], 3),
+    threads=a.threads, gentle=gentle, mean_tokens=round(sum(len(x) for x, _ in data) / len(data), 1), sec_per_step=round(mean, 3), slowest_tenth=round(s[int(.9 * len(s))], 3),
     predicted_full_minutes=round(mean * total / 60, 1), predicted_worst_minutes=round(s[int(.9 * len(s))] * total / 60, 1), peak_gb=round(peak() / 1e9, 2),
     loss_first=round(sum(losses[:5]) / len(losses[:5]), 3), loss_last=round(sum(losses[-5:]) / len(losses[-5:]), 3), seconds=round(time.time() - t0, 1), paused_seconds=round(paused, 1), battery=not battery().power_plugged if battery() else None)
 print(json.dumps(rec, indent=1)); open("runs.jsonl", "a").write(json.dumps(rec) + "\n")

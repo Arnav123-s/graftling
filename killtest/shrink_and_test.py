@@ -6,7 +6,7 @@ import task
 p = argparse.ArgumentParser(); p.add_argument("--model", required=True); p.add_argument("--lcpp", required=True); p.add_argument("--work", required=True)
 p.add_argument("--label", required=True); p.add_argument("--data", default="check"); p.add_argument("--seed", type=int, default=0); p.add_argument("--reuse", action="store_true"); p.add_argument("--short", action="store_true"); p.add_argument("--fmt", choices=["json", "compact"], default="json"); p.add_argument("--quant", default="Q8_0"); p.add_argument("--n", type=int, default=100); p.add_argument("--threads", type=int, default=6)
 a = p.parse_args(); W, B = Path(a.work), Path(a.lcpp); W.mkdir(parents=True, exist_ok=True)
-low = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0); exe = ".exe" if os.name == "nt" else ""; t0 = time.time()
+low = getattr(subprocess, "IDLE_PRIORITY_CLASS" if os.environ.get("GRAFTLING_GENTLE") else "BELOW_NORMAL_PRIORITY_CLASS", 0); exe = ".exe" if os.name == "nt" else ""; t0 = time.time()
 def run(cmd, log):
     r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, errors="replace", creationflags=low, cwd=W)
     (W / log).write_text(r.stdout + r.stderr, encoding="utf-8")
