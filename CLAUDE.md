@@ -16,15 +16,13 @@ Notes for anyone, or any AI assistant, continuing this project. Read `README.md`
 ```bash
 cd killtest && bash setup.sh --ready
 P=~/.graftling/env/bin/python            # on Windows: ~/.graftling/env/Scripts/python.exe
-$P ../app/test_try.py; for t in task loop_data everyday family; do $P test_$t.py; done; $P test_words.py ~/.graftling/model
+$P ../app/test_try.py; $P ../app/test_dates.py; for t in task loop_data everyday family; do $P test_$t.py; done; $P test_words.py ~/.graftling/model
 ```
 Run the app with `$P ../app/try.py`. Grow a child with `bash grow.sh NAME`.
 
-For `real_words.py`, get `train.jsonl` from https://github.com/pswietojanski/slurp at commit `8eb16545762be97ace75334109d73824217311f1`, folder `dataset/slurp`. Use `--skip 320` or more for requests nobody has looked at yet.
+For `real_words.py`, get `train.jsonl` from https://github.com/pswietojanski/slurp at commit `8eb16545762be97ace75334109d73824217311f1`, folder `dataset/slurp`. All 802 of its different calendar requests have now been looked at, so a new test on real wording needs another source, or opening a sealed part once.
 
 ## Next steps
-1. Read dates such as "march fifth" and "the thirteenth" in `app/try.py`. No training needed.
-2. Repeating events ("every Tuesday"), and "next Saturday" against "this Saturday".
-3. The teacher: someone names a job or drops in a file, answers a few plain questions, checks about 10 examples, and gets a small AI with an honest score. The exam uses the person's own examples, which the teacher never sees. First test: one new job, with fixed written teacher steps.
-4. Compare with a ready-made small model and a good prompt.
-5. Repeat the winning recipe on an ordinary laptop.
+1. The teacher: someone names a job or drops in a file, answers a few plain questions, checks about 10 examples, and gets a small AI with an honest score. The exam uses the person's own examples, which the teacher never sees. First test: one new job, with fixed written teacher steps.
+2. Compare with a ready-made small model and a good prompt.
+3. Repeat the winning recipe on an ordinary laptop.

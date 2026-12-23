@@ -1,0 +1,22 @@
+# No training: plain code reads written dates and repeats, and gives the model a day word it already knows.
+job = "calendar"
+model = "calendar-09-many-phrasings (version 1.1), unchanged"
+machine = "Linux cloud computer, 2 threads"
+
+[result]                 # 182 SLURP calendar requests nobody had looked at, judged once with the code frozen; old and new run on the same computer
+clear_dates = 23
+dates_right_before = 0
+dates_right_after = 23
+wrong_dates_without_a_warning = 0
+clear_repeats = 11
+repeats_right_before = 0 # the app had no way to repeat an event
+repeats_right_after = 10
+
+[lesson]
+measured = "Swapping a date for a word the model knows needed no training, and the model never saw a new kind of input."
+missed = "It missed 'daily at eleven', and quietly turned 'every second friday of the month' into every two weeks. Both were fixed afterwards, so the fixes are tested only on our own examples."
+limits = "Small numbers. The right dates were worked out by the author from SLURP's own labels before the app was run. Only dates and repeats were scored, not whole entries."
+still_open = "End dates for repeats, 'the last friday of the month', holidays, and 'this weekend'."
+
+[data]
+answers = "killtest/results/dates-slurp-620-to-801.jsonl: position in the list real_words.py makes with --sample, no SLURP text. Today was taken as 2026-12-23."
