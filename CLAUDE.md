@@ -24,5 +24,5 @@ For `real_words.py`, get `train.jsonl` from https://github.com/pswietojanski/slu
 
 ## Next steps
 1. The teacher (`killtest/teach.py`, with the page `app/make.py`, is the first version, and is the main goal: don't drift into polishing the calendar). Next: try it on Windows, make the exam fairer for small files (twice it was too small to prove a real lead), then a "writing" job, then fewer examples. The full aim: someone names a job or drops in a file, answers a few plain questions, checks about 10 examples, and gets a small AI with an honest score. The exam uses the person's own examples, which the teacher never sees. First test: one new job, with fixed written teacher steps.
-2. Compare with a ready-made small model and a good prompt.
+2. Compare with a larger ready-made model and a good prompt (`killtest/prompt_test.py`; our own tiny model untrained already lost). It needs a new download, so ask first.
 3. Repeat the winning recipe on an ordinary laptop.

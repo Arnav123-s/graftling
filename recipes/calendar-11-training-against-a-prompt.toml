@@ -1,0 +1,17 @@
+# Is training worth it? The same 135M starting model, untrained but shown good examples, against version 1.1. Both used the same app.
+job = "calendar"
+machine = "Linux cloud computer"
+
+[choosing]               # 450 studied messages, right by number of examples in the prompt
+right = { none = 131, four = 129, eight = 164, sixteen = 206, thirty_two = 158, sixty_four = 122 }
+
+[result]                 # exam2, 300 messages, each method run once here; pass mark in killtest/prompt_test.py
+trained_v1_1 = 272
+untrained_with_16_examples = 103
+simple_rules = 83
+trained_against_prompt = { fixes = 171, breaks = 2, passed = true }
+wrong_without_a_warning = { trained = 18, untrained = 58 }
+
+[lesson]
+measured = "For a model this small, training did far more than showing it examples."
+limits = "Only the same tiny model was tried as the ready-made one. A larger ready-made model may do much better, and is not tested. One set of examples per prompt size. The messages are made up, and version 1.1 had already been scored on this exam."
