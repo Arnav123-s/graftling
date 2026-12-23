@@ -1,0 +1,22 @@
+# The teacher's first new job: sort short requests into 8 types, from one file of 400 examples.
+job = "sorting"
+start = "SmolLM2-135M-Instruct"
+machine = "Linux cloud computer, 2 threads"
+
+[practice]
+examples = 300
+steps = 150
+lr = 0.001
+grow_minutes = 4.7       # another test was running on the same computer
+peak_gb = 2.05
+
+[result]
+exam_of_100 = { small_ai = 93, simple_method = 87, commonest_answer = 34, luck = 0.18, passed = false }   # pass mark: beat the simple method, luck below 5%
+fresh_500_a = { small_ai = 462, simple_method = 393, fixes = 81, breaks = 12, passed = true }             # added after the first exam was too small to tell; same AI, unchanged
+fresh_500_b = { small_ai = 466, simple_method = 385, fixes = 93, breaks = 12, passed = true }
+right_when_both_agree = "381 of 389, then 373 of 383"     # noticed on the first 500, then checked on the second with a pass mark of 95%
+
+[lesson]
+measured = "300 examples and 5 minutes were enough to clearly beat a word-counting method. 100 exam messages were too few to show it."
+use = "Say 'please check' when the small AI and the simple method disagree. On the second 500 that marked 117 answers and caught 24 of the 34 mistakes."
+limits = "One job, one starting point. The messages come from SLURP's practice part (CC BY 4.0), and are more alike than a real person's messages may be. The simple method only counts words."

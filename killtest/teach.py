@@ -104,15 +104,20 @@ def grow(a):
     (box / "exam-answers.json").write_text(json.dumps([dict(message=m, want=x, said=s, simple=easy(m)) for (m, x), s in zip(E, said)], indent=1), encoding="utf-8")
     (box / "recipe.toml").write_text("# Settings and scores only. No messages, answers or job description.\n" + "\n".join(f"{k} = {json.dumps(h[k])}" for k in ("kind", "practice", "steps", "grow_minutes", "exam", "ai_right", "simple_right", "always_the_commonest_answer", "luck", "verdict")) + f"\nanswers_to_choose_from = {len(job['labels'])}\nlr = {a.lr}\nthreads = {a.threads}\n", encoding="utf-8")
     print(f"\nEXAM: {len(E)} hidden messages\n  Your small AI:              {sum(ai)} right\n  A simple method without AI: {sum(no)} right\n  Always the commonest answer: {sum(guess)} right")
-    print({"better": "The small AI is clearly better than the simple method.", "worse": "The small AI is worse than the simple method, so don't use it. More or clearer examples may help.", "no clear difference": "The small AI is not clearly better than the simple method. It may not be worth using for this job yet."}[verdict])
+    print({"better": "The small AI is clearly better than the simple method.", "worse": "The small AI is worse than the simple method, so don't use it. More or clearer examples may help.", "no clear difference": f"The small AI got {sum(ai) - sum(base)} more right, but with only {len(E)} exam messages that could be luck. More examples would settle it." if sum(ai) > sum(base) else "The small AI is not better than the simple method, so it isn't worth using for this job yet."}[verdict])
     for (m, x), s, ok in [z for z in zip(E, said, ai) if not z[2]][:5]: print(f"  got wrong: {m!r} -> {s!r}, should be {x!r}")
     print(f"Growing took {mins:.1f} minutes. Try it: python teach.py ask {a.name} \"your message\"")
+
+def second_look(practice): return simple(dict(kind="sort", practice=[(x["message"], x["reply"]) for x in json.loads(Path(practice).read_text(encoding="utf-8"))]))
 
 def ask(a):
     f = HOME / "helpers" / a.name / "helper.json"
     if not f.is_file(): sys.exit(f"There is no finished helper called {a.name}.")
     h = json.loads(f.read_text(encoding="utf-8"))
-    with Brain(f.with_name("helper.gguf"), 2) as call: print(ask_with(h)(call, a.message)); print(f"(right on {h['ai_right']} of {h['exam']} exam messages, so please check it)")
+    with Brain(f.with_name("helper.gguf"), 2) as call: said = ask_with(h)(call, a.message)
+    print(said)
+    if h["kind"] == "sort" and same(second_look(f.with_name("practice.json"))(a.message)) != same(said): print("(please check: the simple method gives a different answer)")
+    print(f"(it got {h['ai_right']} of {h['exam']} exam messages right)")
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); s = p.add_subparsers(dest="do", required=True); g = s.add_parser("grow"); g.add_argument("file"); g.add_argument("--name", required=True); g.add_argument("--job", required=True)
