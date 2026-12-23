@@ -1,0 +1,20 @@
+# Does a larger ready-made model with a good prompt beat our small trained ones? No, on all three jobs.
+ready_made = "Qwen3-0.6B Q8_0, 639 MB, Apache-2.0, answering straight away without its thinking step"
+ours = "SmolLM2-135M, trained, 145 MB"
+machine = "Linux cloud computer"
+pass_mark = "ours gets more right than its best prompt, luck below 5%; written before the runs"
+
+[choosing]               # right by number of examples shown; 16 was best each time
+calendar_of_250 = { none = 121, four = 168, sixteen = 173, thirty_two = 172 }
+request_types_of_100 = { none = 58, eight = 75, sixteen = 83, thirty_two = 81 }
+add_look_up_remove_of_50 = { none = 27, eight = 34, sixteen = 43, thirty_two = 38 }
+
+[result]
+calendar_exam2_of_300 = { ours = 272, ready_made = 214, fixes = 70, breaks = 12 }
+request_types_of_500 = { ours = 462, ready_made = 400, simple_method = 393, fixes = 78, breaks = 16 }
+add_look_up_remove_of_500 = { ours = 462, ready_made = 407, simple_method = 436, fixes = 82, breaks = 27 }
+
+[lesson]
+measured = "A few minutes of training on 150 to 300 examples of one job beat a model over four times the size that was only shown 16 of them."
+better_at = "The ready-made model got more calendar titles right (283 against 278). It lost on times, mostly by guessing (228 against 290)."
+limits = "One ready-made model, one wording of the instructions, one set of examples per size. Larger models, letting it think first, and training the larger model were not tried. The 500 fresh requests had already been used to score ours, but not to change it. The script for the two sorting jobs is not in this repository."
