@@ -10,7 +10,9 @@ words = lambda s: re.findall(r"[^\W_]+", s.casefold()); same = lambda s: " ".joi
 
 def read(path):
     """Two columns from a .csv, .tsv, .json or .jsonl file -> [(message, answer)]"""
-    path = Path(path); raw = path.read_text(encoding="utf-8-sig")
+    path = Path(path); raw = path.read_bytes()
+    try: raw = raw.decode("utf-8-sig")
+    except UnicodeDecodeError: raw = raw.decode("cp1252", errors="replace")                     # how Excel often saves a .csv
     if path.suffix.lower() in (".json", ".jsonl"):
         rows = json.loads(raw) if path.suffix.lower() == ".json" else [json.loads(l) for l in raw.splitlines() if l.strip()]
         rows = [list(r.values()) if isinstance(r, dict) else r for r in rows]
@@ -35,7 +37,7 @@ def prepare(pairs, seed=0):
     good = [p for p in good if p[1] not in rare]; random.Random(seed).shuffle(good); n = min(100, len(good) // 4); exam, practice = good[:n], good[n:]
     if sort:                                                                                     # every answer in the exam must also be practised
         for a in set(count) - set(rare) - {a for _, a in practice}: i = next(i for i, p in enumerate(exam) if p[1] == a); practice.append(exam.pop(i))
-    return dict(kind="sort" if sort else "write", labels=sorted(count.keys() - set(rare)) if sort else [], practice=practice, exam=exam, blank=blank, repeated=len(pairs) - len(first), clash=clash, rare=rare)
+    return dict(kind="sort" if sort else "write", labels=sorted(count.keys() - set(rare)) if sort else [], practice=practice, exam=exam, blank=blank, repeated=sum(len(answers[same(m)]) == 1 for m, _ in pairs) - sum(len(v) == 1 for v in answers.values()), clash=clash, rare=rare)
 
 def simple(job):
     """The best we can do without AI. Sorting: count which words go with which answer. Writing: reuse the answer of the most similar message."""
@@ -75,9 +77,10 @@ class Brain:
     def __exit__(self, *_): self.p.terminate(); self.p.wait(10)
 
 def step(cmd, box, log):
-    r = subprocess.run([str(c) for c in cmd], cwd=box, capture_output=True, text=True, errors="replace", env={**os.environ, "PYTHONUTF8": "1", "HF_HUB_DISABLE_PROGRESS_BARS": "1", "GRAFTLING_GENTLE": "1"}); (box / log).write_text(r.stdout + r.stderr, encoding="utf-8")
-    if r.returncode: sys.exit(f"Stopped at {log}:\n" + (r.stdout + r.stderr)[-1200:])
-    return r.stdout
+    with open(box / log, "w", encoding="utf-8") as f: r = subprocess.run([str(c) for c in cmd], cwd=box, stdout=f, stderr=subprocess.STDOUT, env={**os.environ, "PYTHONUTF8": "1", "HF_HUB_DISABLE_PROGRESS_BARS": "1", "GRAFTLING_GENTLE": "1"})
+    out = (box / log).read_text(encoding="utf-8", errors="replace")
+    if r.returncode: sys.exit(f"Stopped at {log}:\n" + out[-1200:])
+    return out
 
 def grow(a):
     if not re.fullmatch(r"[\w-]{1,40}", a.name): sys.exit("Please use only letters, numbers and - in the name.")

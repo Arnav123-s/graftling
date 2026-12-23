@@ -11,7 +11,7 @@ except SystemExit as e: assert "Line 2" in str(e), e
 rows = [(f"pay the bill number {i}", "Bills" if i % 3 else "bills") for i in range(60)] + [(f"party at house {i}", "fun") for i in range(60)]
 j = t.prepare(rows + [("Party at  house 3", "fun"), ("pay the bill number 5", "fun"), ("", "fun"), ("odd one", "rare")])
 assert j["kind"] == "sort" and j["labels"] == ["bills", "fun"] or j["labels"] == ["Bills", "fun"], j["labels"]
-assert (j["blank"], j["repeated"], j["clash"], j["rare"]) == (1, 2, ["pay the bill number 5"], ["rare"]), (j["blank"], j["repeated"], j["clash"], j["rare"])
+assert (j["blank"], j["repeated"], j["clash"], j["rare"]) == (1, 1, ["pay the bill number 5"], ["rare"]), (j["blank"], j["repeated"], j["clash"], j["rare"])
 assert not {t.same(m) for m, _ in j["exam"]} & {t.same(m) for m, _ in j["practice"]} and len(j["exam"]) == 29 and len(j["exam"]) + len(j["practice"]) == 119
 assert t.prepare(rows)["exam"] == t.prepare(rows)["exam"]                                   # the same exam every time
 s = t.simple(j); assert s("pay a bill") in ("Bills", "bills") and s("a party") == "fun"
