@@ -1,6 +1,7 @@
 """The teacher: give it a file of examples, get your own small AI and an honest score. Everything stays on this computer.
   python teach.py grow examples.csv --name my-helper --job "Sort my messages"      two columns: the message, and the right answer
   python teach.py ask my-helper "a new message"
+  python teach.py check my-helper        a longer, fairer exam: every example gets a turn at being hidden
 Some of your examples are hidden first, as an exam. Training never reads them. The small AI is also compared with a simple method that needs no AI."""
 import argparse, collections, csv, json, math, os, random, re, shutil, socket, subprocess, sys, time, urllib.request
 from pathlib import Path
@@ -82,6 +83,47 @@ def step(cmd, box, log):
     if r.returncode: sys.exit(f"Stopped at {log}:\n" + out[-1200:])
     return out
 
+def span(right, of):
+    """The likely range of the true score, out of 100 (95% Wilson range)."""
+    p, z = right / of, 1.96; mid, half = (p + z * z / (2 * of)) / (1 + z * z / of), z * math.sqrt(p * (1 - p) / of + z * z / (4 * of * of)) / (1 + z * z / of)
+    return max(0, round(100 * (mid - half))), min(100, round(100 * (mid + half)))
+def judge(ai, base):
+    p = luck(ai, base); return p, "better" if sum(ai) > sum(base) and p < .05 else "worse" if sum(ai) < sum(base) and p < .05 else "no clear difference"
+def raise_one(box, q, practice, about, a):
+    """Train, merge and shrink one small AI into the file q. -> minutes, steps"""
+    (box / "practice.json").write_text(json.dumps([{"system": about, "message": m, "reply": x} for m, x in practice]), encoding="utf-8")
+    per = -(-len(practice) // 8); epochs = max(1, min(8, -(-a.steps // per))); total = min(a.steps, per * epochs); t0 = time.time()
+    out = step([sys.executable, HERE / "train.py", "--model", HOME / "model", "--data", box / "practice.json", "--epochs", epochs, "--max-steps", total, "--out", box / "grown", "--threads", a.threads, "--lr", a.lr, "--max-seconds", 21600], box, "train.log")
+    if '"why": "finished"' not in out: sys.exit("Growing stopped early because of the time, memory or battery limit. See " + str(box / "train.log"))
+    mins = (time.time() - t0) / 60
+    step([sys.executable, HERE / "merge.py", HOME / "model", box / f"grown/step-{total}", box / "merged"], box, "merge.log")
+    step([sys.executable, HOME / "llamacpp/src/convert_hf_to_gguf.py", box / "merged", "--outfile", box / "big.gguf", "--outtype", "f16"], box, "convert.log"); step([HOME / f"llamacpp/bin/llama-quantize{EXE}", box / "big.gguf", q, "Q8_0"], box, "shrink.log")
+    shutil.rmtree(box / "merged"); (box / "big.gguf").unlink()                                    # our own large in-between copies
+    return mins, total
+
+def turns(practice, n=3):
+    """Split the practice examples into n groups that each take a turn as the exam, at most 100 at a time. -> [(practice, exam)]"""
+    k = min(100, -(-len(practice) // n)); return [(practice[:i] + practice[i + k:], practice[i:i + k]) for i in range(0, n * k, k) if practice[i:i + k]]
+def check(a):
+    """The first exam plus three more. Each one tests a fresh small AI that never saw its exam. Your own AI is not changed."""
+    box = HOME / "helpers" / a.name; f = box / "helper.json"
+    if not f.is_file(): sys.exit(f"There is no finished helper called {a.name}.")
+    h = json.loads(f.read_text(encoding="utf-8")); P = [(x["message"], x["reply"]) for x in json.loads((box / "practice.json").read_text(encoding="utf-8"))]; rows = json.loads((box / "exam-answers.json").read_text(encoding="utf-8")); T = turns(P)
+    a.steps, a.lr = h.get("asked_steps", 150), h.get("lr", 1e-3); go = ask_with(h); print(f"Checking properly: {len(T)} more exams, about {max(1, round(h['grow_minutes'] * len(T)))} minutes or more. Your AI stays as it is.", flush=True)
+    for i, (practice, exam) in enumerate(T, 1):
+        part, done = box / f"check-{i}", box / f"check-{i}.json"
+        if not done.is_file():                                                                   # a stopped check carries on where it was
+            if part.exists(): shutil.rmtree(part)
+            part.mkdir(); raise_one(part, part / "helper.gguf", practice, h["system"], a); easy = simple(dict(kind=h["kind"], practice=practice))
+            with Brain(part / "helper.gguf", a.threads) as call: got = [dict(message=m, want=x, said=go(call, m), simple=easy(m)) for m, x in exam]
+            done.write_text(json.dumps(got, indent=1), encoding="utf-8"); shutil.rmtree(part)
+        got = json.loads(done.read_text(encoding="utf-8")); rows += got; print(f"  exam {i} of {len(T)}: small AI {sum(same(r['said']) == same(r['want']) for r in got)}, simple method {sum(same(r['simple']) == same(r['want']) for r in got)}, of {len(got)}", flush=True)
+    ai, no = ([same(r[k]) == same(r["want"]) for r in rows] for k in ("said", "simple")); p, verdict = judge(ai, no); (lo, hi), n = span(sum(ai), len(ai)), len(ai)
+    h["checked"] = dict(exam=n, ai_right=sum(ai), simple_right=sum(no), luck=round(p, 5), verdict=verdict); f.write_text(json.dumps(h, indent=1), encoding="utf-8")
+    r = box / "recipe.toml"; r.write_text(r.read_text(encoding="utf-8").split("\n[checked]")[0] + "\n[checked]\n" + "\n".join(f"{k} = {json.dumps(v)}" for k, v in h["checked"].items()) + "\n", encoding="utf-8")
+    print(f"\nALL {n} EXAM MESSAGES\n  Small AIs grown from your examples: {sum(ai)} right (likely {lo} to {hi} of every 100)\n  A simple method without AI: {sum(no)} right")
+    print({"better": "The small AI is clearly better than the simple method.", "worse": "The small AI is worse than the simple method, so don't use it.", "no clear difference": "Still too close to call. If the score is good enough for you, use it; otherwise add more examples."}[verdict])
+
 def grow(a):
     if not re.fullmatch(r"[\w-]{1,40}", a.name): sys.exit("Please use only letters, numbers and - in the name.")
     box = HOME / "helpers" / a.name
@@ -91,23 +133,16 @@ def grow(a):
     for n, t in ((job["blank"], "had an empty part"), (job["repeated"], "repeated an earlier message"), (len(job["clash"]), "had two different answers for the same message"), (len(job["rare"]), "answer(s) had fewer than 4 examples: " + ", ".join(job["rare"]))):
         if n: print(f"  Left out: {n} {t}")
     for m in job["clash"][:3]: print("    please decide on one answer for:", m)
-    box.mkdir(parents=True); (box / "practice.json").write_text(json.dumps([{"system": about, "message": m, "reply": x} for m, x in P]), encoding="utf-8")
-    per = -(-len(P) // 8); epochs = max(1, min(8, -(-a.steps // per))); total = min(a.steps, per * epochs); t0 = time.time(); print("Growing. This can take a while, and you can keep using your computer...", flush=True)
-    out = step([sys.executable, HERE / "train.py", "--model", HOME / "model", "--data", box / "practice.json", "--epochs", epochs, "--max-steps", total, "--out", box / "grown", "--threads", a.threads, "--lr", a.lr, "--max-seconds", 21600], box, "train.log")
-    if '"why": "finished"' not in out: sys.exit("Growing stopped early because of the time, memory or battery limit. See " + str(box / "train.log"))
-    mins = (time.time() - t0) / 60; q = box / "helper.gguf"
-    step([sys.executable, HERE / "merge.py", HOME / "model", box / f"grown/step-{total}", box / "merged"], box, "merge.log")
-    step([sys.executable, HOME / "llamacpp/src/convert_hf_to_gguf.py", box / "merged", "--outfile", box / "big.gguf", "--outtype", "f16"], box, "convert.log"); step([HOME / f"llamacpp/bin/llama-quantize{EXE}", box / "big.gguf", q, "Q8_0"], box, "shrink.log")
-    shutil.rmtree(box / "merged"); (box / "big.gguf").unlink()                                    # our own large in-between copies
+    box.mkdir(parents=True); print("Growing. This can take a while, and you can keep using your computer...", flush=True)
+    q = box / "helper.gguf"; mins, total = raise_one(box, q, P, about, a)
     h = dict(name=a.name, kind=job["kind"], labels=job["labels"], system=about); go, easy = ask_with(h), simple(job); common = collections.Counter(x for _, x in P).most_common(1)[0][0]
     with Brain(q, a.threads) as call: said = [go(call, m) for m, _ in E]
-    right = lambda S: [same(s) == same(x) for s, (_, x) in zip(S, E)]; ai, no, guess = right(said), right([easy(m) for m, _ in E]), right([common] * len(E)); base = max(no, guess, key=sum); p = luck(ai, base)
-    verdict = "better" if sum(ai) > sum(base) and p < .05 else "worse" if sum(ai) < sum(base) and p < .05 else "no clear difference"
-    h |= dict(exam=len(E), ai_right=sum(ai), simple_right=sum(no), always_the_commonest_answer=sum(guess), luck=round(p, 5), verdict=verdict, practice=len(P), steps=total, grow_minutes=round(mins, 1)); (box / "helper.json").write_text(json.dumps(h, indent=1), encoding="utf-8")
+    right = lambda S: [same(s) == same(x) for s, (_, x) in zip(S, E)]; ai, no, guess = right(said), right([easy(m) for m, _ in E]), right([common] * len(E)); base = max(no, guess, key=sum); (p, verdict), (lo, hi) = judge(ai, base), span(sum(ai), len(E))
+    h |= dict(exam=len(E), ai_right=sum(ai), simple_right=sum(no), always_the_commonest_answer=sum(guess), luck=round(p, 5), verdict=verdict, practice=len(P), steps=total, grow_minutes=round(mins, 1), asked_steps=a.steps, lr=a.lr); (box / "helper.json").write_text(json.dumps(h, indent=1), encoding="utf-8")
     (box / "exam-answers.json").write_text(json.dumps([dict(message=m, want=x, said=s, simple=easy(m)) for (m, x), s in zip(E, said)], indent=1), encoding="utf-8")
     (box / "recipe.toml").write_text("# Settings and scores only. No messages, answers or job description.\n" + "\n".join(f"{k} = {json.dumps(h[k])}" for k in ("kind", "practice", "steps", "grow_minutes", "exam", "ai_right", "simple_right", "always_the_commonest_answer", "luck", "verdict")) + f"\nanswers_to_choose_from = {len(job['labels'])}\nlr = {a.lr}\nthreads = {a.threads}\n", encoding="utf-8")
-    print(f"\nEXAM: {len(E)} hidden messages\n  Your small AI:              {sum(ai)} right\n  A simple method without AI: {sum(no)} right\n  Always the commonest answer: {sum(guess)} right")
-    print({"better": "The small AI is clearly better than the simple method.", "worse": "The small AI is worse than the simple method, so don't use it. More or clearer examples may help.", "no clear difference": f"The small AI got {sum(ai) - sum(base)} more right, but with only {len(E)} exam messages that could be luck. More examples would settle it." if sum(ai) > sum(base) else "The small AI is not better than the simple method, so it isn't worth using for this job yet."}[verdict])
+    print(f"\nEXAM: {len(E)} hidden messages\n  Your small AI:              {sum(ai)} right (likely {lo} to {hi} of every 100)\n  A simple method without AI: {sum(no)} right\n  Always the commonest answer: {sum(guess)} right")
+    print({"better": "The small AI is clearly better than the simple method.", "worse": "The small AI is worse than the simple method, so don't use it. More or clearer examples may help.", "no clear difference": f"The small AI got {sum(ai) - sum(base)} more right, but with only {len(E)} exam messages that could be luck. For a longer, fairer exam: python teach.py check {a.name}" if sum(ai) > sum(base) else "The small AI is not better than the simple method, so it isn't worth using for this job yet."}[verdict])
     for (m, x), s, ok in [z for z in zip(E, said, ai) if not z[2]][:5]: print(f"  got wrong: {m!r} -> {s!r}, should be {x!r}")
     print(f"Growing took {mins:.1f} minutes. Try it: python teach.py ask {a.name} \"your message\"")
 
@@ -124,4 +159,4 @@ def ask(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); s = p.add_subparsers(dest="do", required=True); g = s.add_parser("grow"); g.add_argument("file"); g.add_argument("--name", required=True); g.add_argument("--job", required=True)
-    g.add_argument("--steps", type=int, default=150); g.add_argument("--threads", type=int, default=2); g.add_argument("--lr", type=float, default=1e-3); q = s.add_parser("ask"); q.add_argument("name"); q.add_argument("message"); a = p.parse_args(); {"grow": grow, "ask": ask}[a.do](a)
+    g.add_argument("--steps", type=int, default=150); g.add_argument("--threads", type=int, default=2); g.add_argument("--lr", type=float, default=1e-3); c = s.add_parser("check"); c.add_argument("name"); c.add_argument("--threads", type=int, default=2); q = s.add_parser("ask"); q.add_argument("name"); q.add_argument("message"); a = p.parse_args(); {"grow": grow, "ask": ask, "check": check}[a.do](a)
